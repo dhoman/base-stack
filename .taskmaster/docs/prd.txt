@@ -1,0 +1,76 @@
+<context>
+# Overview  
+A zero-config, AI-powered Next.js starter kit designed for rapid, production-grade development. It integrates Codex/Jules AI agents, pre-configured authentication, a type-safe database, and best-in-class developer experience tools. The goal is to let developers hit the ground running with minimal setup, leveraging AI for common tasks and scaffolding.
+
+# Core Features  
+- **Zero-config AI-assisted development**: Codex/Jules integration for instant AI agent access.
+- **Pre-configured authentication & database**: Supabase Auth, PostgreSQL, and TypeScript types out of the box.
+- **Production-grade patterns**: Rapid iteration with best practices built-in.
+- **Built-in AI agent scaffolding**: Easily generate DB schemas, CRUD endpoints, and modify auth flows via AI.
+
+# User Experience  
+- **Personas**: Solo developers, small teams, AI enthusiasts, hackathon participants.
+- **Key Flows**:
+  - Clone repo, run one command, start coding with AI assistance.
+  - Use AI agents to scaffold DB, endpoints, and auth.
+  - Seamless login (social/magic link), instant project creation.
+- **UI/UX**: Modern UI (shadcn/ui + Tailwind), clear onboarding, AI suggestions surfaced in context.
+</context>
+<PRD>
+# Technical Architecture  
+- **Core Stack**:
+  - Next.js 15 (App Router)
+  - Supabase (Auth, PostgreSQL, Storage)
+  - shadcn/ui + Tailwind
+  - React Query/TanStack
+  - Zod validation
+- **AI Integration**:
+  - Pre-configured Codex agents for DB schema, CRUD, auth flows
+  - Jules-compatible AGENTS.md
+  - JSDoc-typed code for AI friendliness
+- **Auth System**:
+  - Cookie-based sessions
+  - Social logins (Google/GitHub)
+  - Magic links
+  - User profile management
+  - RLS policies
+- **Database**:
+  - Tables: users, profiles, api_keys, projects (with relationships)
+  - Type-safe client
+  - Vector extension enabled
+- **Dev Experience**:
+  - Pre-commit hooks
+  - VS Code/Cursor settings
+  - Error tracking setup
+
+# Development Roadmap  
+- **MVP**:
+  - Core stack setup (Next.js, Supabase, shadcn/ui, Tailwind)
+  - Auth (social, magic link, RLS)
+  - Base DB tables
+  - Codex agent integration
+  - Example CRUD endpoints
+  - AGENTS.md for Jules
+- **Future Enhancements**:
+  - More agent templates (e.g., for testing, deployment)
+  - Advanced analytics
+  - Marketplace for agent blueprints
+
+# Logical Dependency Chain
+- Foundation: Next.js + Supabase setup
+- Auth and DB tables
+- AI agent scaffolding (Codex/Jules)
+- CRUD endpoints and AGENTS.md
+- Dev experience tooling
+- Future: advanced agents, analytics, marketplace
+
+# Risks and Mitigations  
+- **AI integration complexity**: Use well-documented agent APIs and start with basic scaffolding.
+- **Auth edge cases**: Leverage Supabase best practices and test social/magic link flows.
+- **Rapid iteration vs. stability**: Enforce pre-commit hooks and error tracking from the start.
+
+# Appendix  
+- Reference: Next.js, Supabase, shadcn/ui, Codex, Jules docs
+- Example AGENTS.md structure
+- Research on best practices for AI-assisted dev environments
+</PRD> 

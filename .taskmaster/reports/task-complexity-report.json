@@ -1,0 +1,133 @@
+{
+  "meta": {
+    "generatedAt": "2025-06-06T01:08:33.522Z",
+    "tasksAnalyzed": 15,
+    "totalTasks": 15,
+    "analysisCount": 15,
+    "thresholdScore": 5,
+    "projectName": "Taskmaster",
+    "usedResearch": true
+  },
+  "complexityAnalysis": [
+    {
+      "taskId": 1,
+      "taskTitle": "Set up Next.js 15 project with App Router",
+      "complexityScore": 4,
+      "recommendedSubtasks": 4,
+      "expansionPrompt": "Break down the process of initializing a Next.js 15 project with App Router, including project creation, enabling the App Router, initializing Git, and setting up the initial folder structure.",
+      "reasoning": "While setting up a Next.js project is straightforward for experienced developers, the App Router introduces a steeper learning curve and specific configuration steps. Initializing Git and structuring the project are standard but necessary steps for a robust foundation.[2][3][4]"
+    },
+    {
+      "taskId": 2,
+      "taskTitle": "Integrate Supabase for authentication and database",
+      "complexityScore": 6,
+      "recommendedSubtasks": 5,
+      "expansionPrompt": "List the steps required to create a Supabase project, install and configure the Supabase client in Next.js, set up environment variables, and implement cookie-based authentication.",
+      "reasoning": "Integrating Supabase involves multiple configuration steps, including project setup, client integration, environment management, and authentication logic. Each step requires careful handling to ensure security and connectivity."
+    },
+    {
+      "taskId": 3,
+      "taskTitle": "Implement social login and magic link authentication",
+      "complexityScore": 7,
+      "recommendedSubtasks": 6,
+      "expansionPrompt": "Detail the steps to configure Supabase Auth for Google and GitHub logins, implement the magic link flow, and build the necessary UI components for login and signup.",
+      "reasoning": "Social login and magic link flows require third-party configuration, secure handling of authentication callbacks, and custom UI work, making this a moderately complex task."
+    },
+    {
+      "taskId": 4,
+      "taskTitle": "Set up database tables and relationships",
+      "complexityScore": 6,
+      "recommendedSubtasks": 5,
+      "expansionPrompt": "Enumerate the steps to create users, profiles, api_keys, and projects tables, define foreign key relationships, and enable the vector extension in Supabase.",
+      "reasoning": "Designing and implementing relational database schemas with proper relationships and extensions requires careful planning and validation."
+    },
+    {
+      "taskId": 5,
+      "taskTitle": "Implement Row Level Security (RLS) policies",
+      "complexityScore": 7,
+      "recommendedSubtasks": 5,
+      "expansionPrompt": "Break down the process of defining and applying RLS policies for each table, testing access with different user roles, and verifying data restrictions.",
+      "reasoning": "RLS policies are critical for security and require precise rule definitions and thorough testing to prevent data leaks or unauthorized access."
+    },
+    {
+      "taskId": 6,
+      "taskTitle": "Integrate shadcn/ui and Tailwind CSS",
+      "complexityScore": 4,
+      "recommendedSubtasks": 4,
+      "expansionPrompt": "List the steps to install shadcn/ui and Tailwind CSS, configure global styles and themes, and create basic layout components.",
+      "reasoning": "UI library and CSS framework integration is a standard frontend task, but requires attention to configuration and theming for consistency."
+    },
+    {
+      "taskId": 7,
+      "taskTitle": "Implement user profile management",
+      "complexityScore": 6,
+      "recommendedSubtasks": 5,
+      "expansionPrompt": "Detail the steps to create API endpoints for profile management, implement UI for viewing and editing profiles, and add data validation.",
+      "reasoning": "Profile management involves backend API work, frontend UI, and validation, requiring coordination across the stack."
+    },
+    {
+      "taskId": 8,
+      "taskTitle": "Set up React Query/TanStack for data fetching",
+      "complexityScore": 5,
+      "recommendedSubtasks": 4,
+      "expansionPrompt": "Break down the process of installing React Query, configuring the QueryClient and provider, and creating custom hooks for data fetching.",
+      "reasoning": "Integrating a data fetching library is moderately complex, involving setup and custom hook creation for maintainable state management."
+    },
+    {
+      "taskId": 9,
+      "taskTitle": "Implement Codex AI agent integration",
+      "complexityScore": 8,
+      "recommendedSubtasks": 6,
+      "expansionPrompt": "List the steps to set up Codex API integration, create agent templates for DB schema and CRUD operations, and build the UI for agent interaction.",
+      "reasoning": "AI agent integration is complex due to external API handling, dynamic code generation, and custom UI requirements."
+    },
+    {
+      "taskId": 10,
+      "taskTitle": "Create AGENTS.md for Jules compatibility",
+      "complexityScore": 3,
+      "recommendedSubtasks": 3,
+      "expansionPrompt": "Outline the steps to create AGENTS.md, document AI agents and their usage, and ensure formatting for Jules compatibility.",
+      "reasoning": "Documentation tasks are generally straightforward but require attention to detail and compatibility requirements."
+    },
+    {
+      "taskId": 11,
+      "taskTitle": "Implement example CRUD endpoints",
+      "complexityScore": 5,
+      "recommendedSubtasks": 5,
+      "expansionPrompt": "Detail the steps to implement CRUD endpoints for a sample resource, integrate with React Query, and add error handling and validation.",
+      "reasoning": "CRUD implementation is a common backend task, but integrating with frontend data fetching and validation adds moderate complexity."
+    },
+    {
+      "taskId": 12,
+      "taskTitle": "Set up pre-commit hooks and linting",
+      "complexityScore": 3,
+      "recommendedSubtasks": 3,
+      "expansionPrompt": "List the steps to install Husky, configure ESLint and Prettier, and create scripts for linting and formatting checks.",
+      "reasoning": "Setting up code quality tools is a routine task with well-documented steps."
+    },
+    {
+      "taskId": 13,
+      "taskTitle": "Configure VS Code/Cursor settings",
+      "complexityScore": 2,
+      "recommendedSubtasks": 2,
+      "expansionPrompt": "Break down the steps to create the .vscode folder, configure recommended extensions and settings, and document IDE configurations.",
+      "reasoning": "IDE configuration is simple and typically involves creating a few files and documentation."
+    },
+    {
+      "taskId": 14,
+      "taskTitle": "Implement error tracking setup",
+      "complexityScore": 4,
+      "recommendedSubtasks": 4,
+      "expansionPrompt": "List the steps to choose and integrate an error tracking service, set up React error boundaries, and implement server-side logging.",
+      "reasoning": "Error tracking setup is moderately simple but requires integration across client and server."
+    },
+    {
+      "taskId": 15,
+      "taskTitle": "Create comprehensive documentation",
+      "complexityScore": 7,
+      "recommendedSubtasks": 6,
+      "expansionPrompt": "Detail the steps to write a README, document features and setup, explain AI agent integration, and provide usage examples and best practices.",
+      "reasoning": "Comprehensive documentation requires gathering information from all parts of the project, ensuring clarity, and covering advanced features."
+    }
+  ]
+}
