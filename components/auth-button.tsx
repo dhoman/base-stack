@@ -1,19 +1,23 @@
+"use client";
+
 import Link from "next/link";
 import { Button } from "./ui/button";
-import { createClient } from "@/lib/supabase/server";
-import { LogoutButton } from "./logout-button";
+import { useUser, SignOutButton } from "@clerk/nextjs";
 
-export async function AuthButton() {
-  const supabase = await createClient();
+export function AuthButton() {
+  const { isSignedIn, user } = useUser();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  return user ? (
+  return isSignedIn ? (
     <div className="flex items-center gap-4">
-      Hey, {user.email}!
-      <LogoutButton />
+      <span>Hey, {user?.firstName || user?.emailAddresses[0]?.emailAddress}!</span>
+      <Button asChild size="sm" variant={"outline"}>
+        <Link href="/protected">My Account</Link>
+      </Button>
+      <SignOutButton>
+        <Button size="sm" variant={"default"}>
+          Sign out
+        </Button>
+      </SignOutButton>
     </div>
   ) : (
     <div className="flex gap-2">
