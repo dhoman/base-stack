@@ -49,7 +49,7 @@ export const todoServiceServer = {
     if (!profile) return [];
 
     const { data, error } = await supabase
-      .from('todo_lists')
+      .from('demo_todo_lists')
       .select('*')
       .eq('owner_id', profile.id)
       .order('created_at', { ascending: false });
@@ -63,7 +63,7 @@ export const todoServiceServer = {
     if (!profile) throw new Error('Profile not found');
 
     const { data, error } = await supabase
-      .from('todo_lists')
+      .from('demo_todo_lists')
       .insert({
         title,
         description,
@@ -82,7 +82,7 @@ export const todoServiceServer = {
     if (!profile) throw new Error('Profile not found');
 
     const { data: list } = await supabase
-      .from('todo_lists')
+      .from('demo_todo_lists')
       .select('owner_id')
       .eq('id', listId)
       .single();
@@ -92,7 +92,7 @@ export const todoServiceServer = {
     }
 
     const { error } = await supabase
-      .from('todo_lists')
+      .from('demo_todo_lists')
       .delete()
       .eq('id', listId);
 
@@ -106,7 +106,7 @@ export const todoServiceServer = {
     if (!profile) throw new Error('Profile not found');
 
     const { data: list } = await supabase
-      .from('todo_lists')
+      .from('demo_todo_lists')
       .select('owner_id')
       .eq('id', listId)
       .single();
@@ -116,10 +116,10 @@ export const todoServiceServer = {
     }
 
     const { data, error } = await supabase
-      .from('todo_items')
+      .from('demo_todo_items')
       .select('*')
       .eq('list_id', listId)
-      .order('created_at', { ascending: true });
+      .order('sort_order', { ascending: true });
 
     if (error) throw error;
     return data || [];
@@ -131,7 +131,7 @@ export const todoServiceServer = {
     if (!profile) throw new Error('Profile not found');
 
     const { data: list } = await supabase
-      .from('todo_lists')
+      .from('demo_todo_lists')
       .select('owner_id')
       .eq('id', listId)
       .single();
@@ -141,7 +141,7 @@ export const todoServiceServer = {
     }
 
     const { data, error } = await supabase
-      .from('todo_items')
+      .from('demo_todo_items')
       .insert({
         list_id: listId,
         title,
@@ -161,17 +161,17 @@ export const todoServiceServer = {
 
     // Check if user owns the list containing this item
     const { data: item } = await supabase
-      .from('todo_items')
-      .select('list_id, todo_lists!inner(owner_id)')
+      .from('demo_todo_items')
+      .select('list_id, demo_todo_lists!inner(owner_id)')
       .eq('id', itemId)
       .single();
 
-    if (!item || (item.todo_lists as any).owner_id !== profile.id) {
+    if (!item || (item.demo_todo_lists as any).owner_id !== profile.id) {
       throw new Error('Item not found or access denied');
     }
 
     const { data, error } = await supabase
-      .from('todo_items')
+      .from('demo_todo_items')
       .update(updates)
       .eq('id', itemId)
       .select()
@@ -188,20 +188,72 @@ export const todoServiceServer = {
 
     // Check if user owns the list containing this item
     const { data: item } = await supabase
-      .from('todo_items')
-      .select('list_id, todo_lists!inner(owner_id)')
+      .from('demo_todo_items')
+      .select('list_id, demo_todo_lists!inner(owner_id)')
       .eq('id', itemId)
       .single();
 
-    if (!item || (item.todo_lists as any).owner_id !== profile.id) {
+    if (!item || (item.demo_todo_lists as any).owner_id !== profile.id) {
       throw new Error('Item not found or access denied');
     }
 
     const { error } = await supabase
-      .from('todo_items')
+      .from('demo_todo_items')
       .delete()
       .eq('id', itemId);
 
     if (error) throw error;
+  },
+
+  async reorderTodoItem(clerkUserId: string, itemId: string, direction: 'up' | 'down'): Promise<void> {
+    // Verify ownership
+    const profile = await this.getProfile(clerkUserId);
+    if (!profile) throw new Error('Profile not found');
+
+    // Get the item and verify ownership
+    const { data: item } = await supabase
+      .from('demo_todo_items')
+      .select('id, list_id, sort_order, demo_todo_lists!inner(owner_id)')
+      .eq('id', itemId)
+      .single();
+
+    if (!item || (item.demo_todo_lists as any).owner_id !== profile.id) {
+      throw new Error('Item not found or access denied');
+    }
+
+    // Get all items in the same list, ordered by sort_order
+    const { data: allItems } = await supabase
+      .from('demo_todo_items')
+      .select('id, sort_order')
+      .eq('list_id', item.list_id)
+      .order('sort_order', { ascending: true });
+
+    if (!allItems || allItems.length < 2) return; // Can't reorder if less than 2 items
+
+    const currentIndex = allItems.findIndex(i => i.id === itemId);
+    if (currentIndex === -1) return;
+
+    let targetIndex: number;
+    if (direction === 'up') {
+      if (currentIndex === 0) return; // Already at top
+      targetIndex = currentIndex - 1;
+    } else {
+      if (currentIndex === allItems.length - 1) return; // Already at bottom
+      targetIndex = currentIndex + 1;
+    }
+
+    // Swap sort_order values
+    const currentItem = allItems[currentIndex];
+    const targetItem = allItems[targetIndex];
+
+    await supabase
+      .from('demo_todo_items')
+      .update({ sort_order: targetItem.sort_order })
+      .eq('id', currentItem.id);
+
+    await supabase
+      .from('demo_todo_items')
+      .update({ sort_order: currentItem.sort_order })
+      .eq('id', targetItem.id);
   }
 };

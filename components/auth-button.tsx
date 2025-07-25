@@ -11,7 +11,7 @@ export function AuthButton() {
     <div className="flex items-center gap-4">
       <span>Hey, {user?.firstName || user?.emailAddresses[0]?.emailAddress}!</span>
       <Button asChild size="sm" variant={"outline"}>
-        <Link href="/protected">My Account</Link>
+        <Link href="/protected">My Tasks</Link>
       </Button>
       <SignOutButton>
         <Button size="sm" variant={"default"}>

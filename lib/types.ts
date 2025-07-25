@@ -22,6 +22,7 @@ export interface TodoItem {
   description: string | null;
   completed: boolean;
   list_id: string;
+  sort_order: number;
   created_at: string;
   updated_at: string;
   completed_at: string | null;

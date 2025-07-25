@@ -1,8 +1,8 @@
 -- Enable Row Level Security on all tables
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE todo_lists ENABLE ROW LEVEL SECURITY;
-ALTER TABLE todo_items ENABLE ROW LEVEL SECURITY;
-ALTER TABLE todo_list_shares ENABLE ROW LEVEL SECURITY;
+ALTER TABLE demo_todo_lists ENABLE ROW LEVEL SECURITY;
+ALTER TABLE demo_todo_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE demo_todo_list_shares ENABLE ROW LEVEL SECURITY;
 
 -- Profiles policies
 CREATE POLICY "Users can view their own profile" ON profiles
@@ -14,78 +14,78 @@ CREATE POLICY "Users can insert their own profile" ON profiles
 CREATE POLICY "Users can update their own profile" ON profiles
     FOR UPDATE USING (auth.jwt() ->> 'sub' = clerk_user_id);
 
--- Todo lists policies
-CREATE POLICY "Users can view their own lists" ON todo_lists
+-- Demo todo lists policies
+CREATE POLICY "Users can view their own demo lists" ON demo_todo_lists
     FOR SELECT USING (
         owner_id IN (
             SELECT id FROM profiles WHERE clerk_user_id = auth.jwt() ->> 'sub'
         )
     );
 
-CREATE POLICY "Users can view shared lists" ON todo_lists
+CREATE POLICY "Users can view shared demo lists" ON demo_todo_lists
     FOR SELECT USING (
         id IN (
-            SELECT list_id FROM todo_list_shares 
+            SELECT list_id FROM demo_todo_list_shares 
             WHERE shared_with_id IN (
                 SELECT id FROM profiles WHERE clerk_user_id = auth.jwt() ->> 'sub'
             )
         )
     );
 
-CREATE POLICY "Users can insert their own lists" ON todo_lists
+CREATE POLICY "Users can insert their own demo lists" ON demo_todo_lists
     FOR INSERT WITH CHECK (
         owner_id IN (
             SELECT id FROM profiles WHERE clerk_user_id = auth.jwt() ->> 'sub'
         )
     );
 
-CREATE POLICY "Users can update their own lists" ON todo_lists
+CREATE POLICY "Users can update their own demo lists" ON demo_todo_lists
     FOR UPDATE USING (
         owner_id IN (
             SELECT id FROM profiles WHERE clerk_user_id = auth.jwt() ->> 'sub'
         )
     );
 
-CREATE POLICY "Users can delete their own lists" ON todo_lists
+CREATE POLICY "Users can delete their own demo lists" ON demo_todo_lists
     FOR DELETE USING (
         owner_id IN (
             SELECT id FROM profiles WHERE clerk_user_id = auth.jwt() ->> 'sub'
         )
     );
 
--- Todo items policies
-CREATE POLICY "Users can view items in their lists" ON todo_items
+-- Demo todo items policies
+CREATE POLICY "Users can view items in their demo lists" ON demo_todo_items
     FOR SELECT USING (
         list_id IN (
-            SELECT id FROM todo_lists WHERE owner_id IN (
+            SELECT id FROM demo_todo_lists WHERE owner_id IN (
                 SELECT id FROM profiles WHERE clerk_user_id = auth.jwt() ->> 'sub'
             )
         )
     );
 
-CREATE POLICY "Users can view items in shared lists" ON todo_items
+CREATE POLICY "Users can view items in shared demo lists" ON demo_todo_items
     FOR SELECT USING (
         list_id IN (
-            SELECT list_id FROM todo_list_shares 
+            SELECT list_id FROM demo_todo_list_shares 
             WHERE shared_with_id IN (
                 SELECT id FROM profiles WHERE clerk_user_id = auth.jwt() ->> 'sub'
             )
         )
     );
 
-CREATE POLICY "Users can insert items in their lists" ON todo_items
+CREATE POLICY "Users can insert items in their demo lists" ON demo_todo_items
     FOR INSERT WITH CHECK (
         list_id IN (
-            SELECT id FROM todo_lists WHERE owner_id IN (
+            SELECT id FROM demo_todo_lists WHERE owner_id IN (
                 SELECT id FROM profiles WHERE clerk_user_id = auth.jwt() ->> 'sub'
             )
         )
     );
 
-CREATE POLICY "Users can insert items in shared lists with write permission" ON todo_items
+CREATE POLICY "Users can insert items in shared demo lists with write permission" ON demo_todo_items
     FOR INSERT WITH CHECK (
         list_id IN (
-            SELECT list_id FROM todo_list_shares 
+            SELECT list_id FROM demo_todo_list_shares 
             WHERE shared_with_id IN (
                 SELECT id FROM profiles WHERE clerk_user_id = auth.jwt() ->> 'sub'
             )
@@ -93,19 +93,19 @@ CREATE POLICY "Users can insert items in shared lists with write permission" ON 
         )
     );
 
-CREATE POLICY "Users can update items in their lists" ON todo_items
+CREATE POLICY "Users can update items in their demo lists" ON demo_todo_items
     FOR UPDATE USING (
         list_id IN (
-            SELECT id FROM todo_lists WHERE owner_id IN (
+            SELECT id FROM demo_todo_lists WHERE owner_id IN (
                 SELECT id FROM profiles WHERE clerk_user_id = auth.jwt() ->> 'sub'
             )
         )
     );
 
-CREATE POLICY "Users can update items in shared lists with write permission" ON todo_items
+CREATE POLICY "Users can update items in shared demo lists with write permission" ON demo_todo_items
     FOR UPDATE USING (
         list_id IN (
-            SELECT list_id FROM todo_list_shares 
+            SELECT list_id FROM demo_todo_list_shares 
             WHERE shared_with_id IN (
                 SELECT id FROM profiles WHERE clerk_user_id = auth.jwt() ->> 'sub'
             )
@@ -113,19 +113,19 @@ CREATE POLICY "Users can update items in shared lists with write permission" ON 
         )
     );
 
-CREATE POLICY "Users can delete items in their lists" ON todo_items
+CREATE POLICY "Users can delete items in their demo lists" ON demo_todo_items
     FOR DELETE USING (
         list_id IN (
-            SELECT id FROM todo_lists WHERE owner_id IN (
+            SELECT id FROM demo_todo_lists WHERE owner_id IN (
                 SELECT id FROM profiles WHERE clerk_user_id = auth.jwt() ->> 'sub'
             )
         )
     );
 
-CREATE POLICY "Users can delete items in shared lists with write permission" ON todo_items
+CREATE POLICY "Users can delete items in shared demo lists with write permission" ON demo_todo_items
     FOR DELETE USING (
         list_id IN (
-            SELECT list_id FROM todo_list_shares 
+            SELECT list_id FROM demo_todo_list_shares 
             WHERE shared_with_id IN (
                 SELECT id FROM profiles WHERE clerk_user_id = auth.jwt() ->> 'sub'
             )
@@ -133,36 +133,36 @@ CREATE POLICY "Users can delete items in shared lists with write permission" ON 
         )
     );
 
--- Todo list shares policies
-CREATE POLICY "Users can view shares for their lists" ON todo_list_shares
+-- Demo todo list shares policies
+CREATE POLICY "Users can view shares for their demo lists" ON demo_todo_list_shares
     FOR SELECT USING (
         list_id IN (
-            SELECT id FROM todo_lists WHERE owner_id IN (
+            SELECT id FROM demo_todo_lists WHERE owner_id IN (
                 SELECT id FROM profiles WHERE clerk_user_id = auth.jwt() ->> 'sub'
             )
         )
     );
 
-CREATE POLICY "Users can view shares they have access to" ON todo_list_shares
+CREATE POLICY "Users can view demo shares they have access to" ON demo_todo_list_shares
     FOR SELECT USING (
         shared_with_id IN (
             SELECT id FROM profiles WHERE clerk_user_id = auth.jwt() ->> 'sub'
         )
     );
 
-CREATE POLICY "Users can create shares for their lists" ON todo_list_shares
+CREATE POLICY "Users can create shares for their demo lists" ON demo_todo_list_shares
     FOR INSERT WITH CHECK (
         list_id IN (
-            SELECT id FROM todo_lists WHERE owner_id IN (
+            SELECT id FROM demo_todo_lists WHERE owner_id IN (
                 SELECT id FROM profiles WHERE clerk_user_id = auth.jwt() ->> 'sub'
             )
         )
     );
 
-CREATE POLICY "Users can delete shares for their lists" ON todo_list_shares
+CREATE POLICY "Users can delete shares for their demo lists" ON demo_todo_list_shares
     FOR DELETE USING (
         list_id IN (
-            SELECT id FROM todo_lists WHERE owner_id IN (
+            SELECT id FROM demo_todo_lists WHERE owner_id IN (
                 SELECT id FROM profiles WHERE clerk_user_id = auth.jwt() ->> 'sub'
             )
         )

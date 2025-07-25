@@ -125,4 +125,18 @@ export const todoService = {
       throw new Error('Failed to delete item');
     }
   },
+
+  async reorderTodoItem(itemId: string, direction: 'up' | 'down'): Promise<void> {
+    const response = await fetch(`/api/todos/items/${itemId}/reorder`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ direction }),
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to reorder item');
+    }
+  },
 };

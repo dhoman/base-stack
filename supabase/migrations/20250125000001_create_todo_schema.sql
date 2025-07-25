@@ -8,8 +8,8 @@ CREATE TABLE profiles (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- Create todo_lists table
-CREATE TABLE todo_lists (
+-- Create demo_todo_lists table
+CREATE TABLE demo_todo_lists (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     title TEXT NOT NULL,
     description TEXT,
@@ -18,22 +18,22 @@ CREATE TABLE todo_lists (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- Create todo_items table
-CREATE TABLE todo_items (
+-- Create demo_todo_items table
+CREATE TABLE demo_todo_items (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     title TEXT NOT NULL,
     description TEXT,
     completed BOOLEAN DEFAULT FALSE,
-    list_id UUID NOT NULL REFERENCES todo_lists(id) ON DELETE CASCADE,
+    list_id UUID NOT NULL REFERENCES demo_todo_lists(id) ON DELETE CASCADE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     completed_at TIMESTAMP WITH TIME ZONE
 );
 
--- Create todo_list_shares table for future sharing functionality
-CREATE TABLE todo_list_shares (
+-- Create demo_todo_list_shares table for future sharing functionality
+CREATE TABLE demo_todo_list_shares (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    list_id UUID NOT NULL REFERENCES todo_lists(id) ON DELETE CASCADE,
+    list_id UUID NOT NULL REFERENCES demo_todo_lists(id) ON DELETE CASCADE,
     shared_with_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
     permission TEXT NOT NULL DEFAULT 'read' CHECK (permission IN ('read', 'write', 'admin')),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
@@ -42,11 +42,11 @@ CREATE TABLE todo_list_shares (
 
 -- Create indexes for better performance
 CREATE INDEX idx_profiles_clerk_user_id ON profiles(clerk_user_id);
-CREATE INDEX idx_todo_lists_owner_id ON todo_lists(owner_id);
-CREATE INDEX idx_todo_items_list_id ON todo_items(list_id);
-CREATE INDEX idx_todo_items_completed ON todo_items(completed);
-CREATE INDEX idx_todo_list_shares_list_id ON todo_list_shares(list_id);
-CREATE INDEX idx_todo_list_shares_shared_with_id ON todo_list_shares(shared_with_id);
+CREATE INDEX idx_demo_todo_lists_owner_id ON demo_todo_lists(owner_id);
+CREATE INDEX idx_demo_todo_items_list_id ON demo_todo_items(list_id);
+CREATE INDEX idx_demo_todo_items_completed ON demo_todo_items(completed);
+CREATE INDEX idx_demo_todo_list_shares_list_id ON demo_todo_list_shares(list_id);
+CREATE INDEX idx_demo_todo_list_shares_shared_with_id ON demo_todo_list_shares(shared_with_id);
 
 -- Create updated_at trigger function
 CREATE OR REPLACE FUNCTION update_updated_at_column()
@@ -61,10 +61,10 @@ $$ language 'plpgsql';
 CREATE TRIGGER update_profiles_updated_at BEFORE UPDATE ON profiles
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
-CREATE TRIGGER update_todo_lists_updated_at BEFORE UPDATE ON todo_lists
+CREATE TRIGGER update_demo_todo_lists_updated_at BEFORE UPDATE ON demo_todo_lists
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
-CREATE TRIGGER update_todo_items_updated_at BEFORE UPDATE ON todo_items
+CREATE TRIGGER update_demo_todo_items_updated_at BEFORE UPDATE ON demo_todo_items
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- Add trigger to set completed_at when item is marked complete
@@ -80,5 +80,5 @@ BEGIN
 END;
 $$ language 'plpgsql';
 
-CREATE TRIGGER set_todo_item_completed_at BEFORE UPDATE ON todo_items
+CREATE TRIGGER set_demo_todo_item_completed_at BEFORE UPDATE ON demo_todo_items
     FOR EACH ROW EXECUTE FUNCTION set_completed_at();

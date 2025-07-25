@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TodoList, TodoItem } from "@/lib/types";
 import { todoService } from "@/lib/todo-service";
-import { Plus, Trash2, List } from "lucide-react";
+import { Plus, Trash2, List, ChevronUp, ChevronDown } from "lucide-react";
 
 export function TodoApp() {
   const { user, isSignedIn } = useUser();
@@ -154,6 +154,18 @@ export function TodoApp() {
     }
   };
 
+  const reorderItem = async (itemId: string, direction: 'up' | 'down') => {
+    if (!selectedList) return;
+
+    try {
+      await todoService.reorderTodoItem(itemId, direction);
+      // Reload items to get updated order
+      await loadItems(selectedList.id);
+    } catch (error) {
+      console.error("Error reordering item:", error);
+    }
+  };
+
   if (!isSignedIn) {
     return (
       <div className="text-center py-8">
@@ -255,7 +267,7 @@ export function TodoApp() {
               </form>
 
               <div className="space-y-2">
-                {items.map((item) => (
+                {items.map((item, index) => (
                   <div
                     key={item.id}
                     className="flex items-center gap-3 p-3 border rounded-lg"
@@ -273,6 +285,29 @@ export function TodoApp() {
                     >
                       {item.title}
                     </span>
+                    
+                    {/* Reorder buttons */}
+                    <div className="flex flex-col">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-4 w-4 p-0"
+                        onClick={() => reorderItem(item.id, 'up')}
+                        disabled={index === 0}
+                      >
+                        <ChevronUp className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-4 w-4 p-0"
+                        onClick={() => reorderItem(item.id, 'down')}
+                        disabled={index === items.length - 1}
+                      >
+                        <ChevronDown className="h-3 w-3" />
+                      </Button>
+                    </div>
+
                     <Button
                       variant="ghost"
                       size="icon"
