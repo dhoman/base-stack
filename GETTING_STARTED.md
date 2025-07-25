@@ -14,7 +14,14 @@ nextjs https://nextjs.org/
 clerk https://clerk.com/
 stripe (todo)
 
-## Guides
+## Guides / Setup
+
+### Local Stuff
+
+After cloning the repo, cd to the project directory and run
+
+```cp .env.example .env.local```
+
 
 ### Build / Running
 
@@ -38,6 +45,17 @@ __TODO: add steps on how to host on my coolify vm__
 
 ### Setup Supabase
 
+### Local Supabase for local dev
+
+```
+supabase init
+supabase status
+```
+to get local keys info to put into .env.local
+
+API URL -> NEXT_PUBLIC_SUPABASE_URL
+anon key -> NEXT_PUBLIC_SUPABASE_ANON_KEY
+service_role key -> SUPABASE_SERVICE_ROLE_KEY
 __TODO: add steps on add a local supabase db for the app__
 
 __TODO: add steps on add a supabase db for the app on my coolify vm__
