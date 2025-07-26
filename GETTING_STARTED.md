@@ -30,12 +30,23 @@ After cloning the repo:
 cd base-stack
 npm install
 cp .env.example .env
+cp .env.example .env.local
+
+# Update Supabase project_id to match your directory name
+npm run setup:project-id
 ```
+
+**Important:** The Supabase `project_id` should match your working directory name to avoid conflicts when running multiple projects. The script above automatically updates `supabase/config.toml` with your current directory name.
+
+**Note:** When cloning this repo for different projects, always run `npm run setup:project-id` after renaming your directory to ensure proper project isolation.
 
 ### 2. Environment Variables
 
-Update `.env` with your API keys:
+The application requires two environment files:
+- `.env` - For production/remote Supabase and Clerk keys
+- `.env.local` - For local development overrides
 
+**Production/Remote Configuration (`.env`):**
 ```bash
 # Supabase (for remote/production)
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
@@ -46,6 +57,28 @@ SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
 CLERK_SECRET_KEY=your_clerk_secret_key
 ```
+
+**Local Development Configuration (`.env.local`):**
+```bash
+# Local Supabase (overrides .env values for local development)
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_local_anon_key
+SUPABASE_SERVICE_ROLE_KEY=your_local_service_role_key
+```
+
+**Getting Local Supabase Keys:**
+After running `supabase start`, get your local keys with:
+```bash
+supabase status
+```
+Copy the values from the output:
+- API URL → `NEXT_PUBLIC_SUPABASE_URL`
+- anon key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`  
+- service_role key → `SUPABASE_SERVICE_ROLE_KEY`
+
+**Environment Switching:**
+- **Local Development**: Use `.env.local` with local Supabase URLs
+- **Production/Remote**: Remove `.env.local` to use `.env` values
 
 ### 3. Development Commands
 
@@ -78,21 +111,6 @@ supabase start
 supabase status
 ```
 
-### Environment Configuration for Local Development
-
-Create `.env.local` for local development overrides:
-
-```bash
-# Local Supabase (overrides .env values)
-NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_local_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_local_service_role_key
-```
-
-Copy the keys from `supabase status` output:
-- API URL → `NEXT_PUBLIC_SUPABASE_URL`
-- anon key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`  
-- service_role key → `SUPABASE_SERVICE_ROLE_KEY`
 
 ### Database Migrations
 
@@ -159,10 +177,6 @@ For Google OAuth (or other providers):
 
 ## Development Tips
 
-### Switching Between Local and Remote Database
-
-- **Local Development**: Use `.env.local` with local Supabase URLs
-- **Production/Remote**: Remove `.env.local` to use `.env` values
 
 ### Data Persistence
 
