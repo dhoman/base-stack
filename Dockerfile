@@ -21,8 +21,17 @@ COPY . .
 # Uncomment the following line in case you want to disable telemetry during the build.
 # ENV NEXT_TELEMETRY_DISABLED 1
 
-# Skip static analysis during build to avoid environment variable requirements
-ENV SKIP_ENV_VALIDATION=1
+# Accept build arguments for environment variables needed during build
+ARG NEXT_PUBLIC_SUPABASE_URL
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY  
+ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+ARG SKIP_ENV_VALIDATION=1
+
+# Set environment variables for build
+ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
+ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
+ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+ENV SKIP_ENV_VALIDATION=$SKIP_ENV_VALIDATION
 
 RUN npm run build
 
