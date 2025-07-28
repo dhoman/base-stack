@@ -21,6 +21,9 @@ COPY . .
 # Uncomment the following line in case you want to disable telemetry during the build.
 # ENV NEXT_TELEMETRY_DISABLED 1
 
+# Skip static analysis during build to avoid environment variable requirements
+ENV SKIP_ENV_VALIDATION=1
+
 RUN npm run build
 
 # Production image, copy all the files and run next
