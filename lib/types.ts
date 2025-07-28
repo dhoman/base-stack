@@ -35,3 +35,11 @@ export interface TodoListShare {
   permission: 'read' | 'write' | 'admin';
   created_at: string;
 }
+
+// Types for joined queries  
+export interface TodoItemWithList {
+  list_id: string;
+  demo_todo_lists: {
+    owner_id: string;
+  };
+}

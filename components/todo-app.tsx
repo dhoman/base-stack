@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useUser } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,19 +25,21 @@ export function TodoApp() {
     title: string;
   } | null>(null);
 
-  useEffect(() => {
-    if (isSignedIn && user) {
-      initializeUser();
-    }
-  }, [isSignedIn, user]);
-
-  useEffect(() => {
-    if (selectedList) {
-      loadItems(selectedList.id);
+  const loadLists = useCallback(async () => {
+    try {
+      const data = await todoService.getTodoLists();
+      setLists(data);
+      
+      // Auto-select first list if none selected
+      if (data.length > 0 && !selectedList) {
+        setSelectedList(data[0]);
+      }
+    } catch (error) {
+      console.error("Error loading lists:", error);
     }
   }, [selectedList]);
 
-  const initializeUser = async () => {
+  const initializeUser = useCallback(async () => {
     try {
       // Ensure user profile exists
       await todoService.ensureProfile(
@@ -51,21 +53,19 @@ export function TodoApp() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, loadLists]);
 
-  const loadLists = async () => {
-    try {
-      const data = await todoService.getTodoLists();
-      setLists(data);
-      
-      // Auto-select first list if none selected
-      if (data.length > 0 && !selectedList) {
-        setSelectedList(data[0]);
-      }
-    } catch (error) {
-      console.error("Error loading lists:", error);
+  useEffect(() => {
+    if (isSignedIn && user) {
+      initializeUser();
     }
-  };
+  }, [isSignedIn, user, initializeUser]);
+
+  useEffect(() => {
+    if (selectedList) {
+      loadItems(selectedList.id);
+    }
+  }, [selectedList]);
 
   const loadItems = async (listId: string) => {
     try {
@@ -350,7 +350,7 @@ export function TodoApp() {
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground">
                 Are you sure you want to delete{" "}
-                <span className="font-medium">"{deleteConfirm.title}"</span>?
+                <span className="font-medium">&quot;{deleteConfirm.title}&quot;</span>?
                 {deleteConfirm.type === 'list' && (
                   <span className="block mt-1 text-destructive">
                     This will also delete all items in this list.

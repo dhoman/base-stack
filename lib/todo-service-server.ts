@@ -1,6 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
 import type { TodoList, TodoItem, Profile } from "@/lib/types";
 
+// Type for joined query results
+interface ItemWithOwnership {
+  id?: string;
+  list_id: string;
+  sort_order?: number;
+  demo_todo_lists: Array<{ owner_id: string }>;
+}
+
 // Server-side service with admin privileges
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -166,7 +174,7 @@ export const todoServiceServer = {
       .eq('id', itemId)
       .single();
 
-    if (!item || (item.demo_todo_lists as any).owner_id !== profile.id) {
+    if (!item || (item as ItemWithOwnership).demo_todo_lists[0]?.owner_id !== profile.id) {
       throw new Error('Item not found or access denied');
     }
 
@@ -193,7 +201,7 @@ export const todoServiceServer = {
       .eq('id', itemId)
       .single();
 
-    if (!item || (item.demo_todo_lists as any).owner_id !== profile.id) {
+    if (!item || (item as ItemWithOwnership).demo_todo_lists[0]?.owner_id !== profile.id) {
       throw new Error('Item not found or access denied');
     }
 
@@ -217,7 +225,7 @@ export const todoServiceServer = {
       .eq('id', itemId)
       .single();
 
-    if (!item || (item.demo_todo_lists as any).owner_id !== profile.id) {
+    if (!item || (item as ItemWithOwnership).demo_todo_lists[0]?.owner_id !== profile.id) {
       throw new Error('Item not found or access denied');
     }
 
