@@ -247,3 +247,22 @@ The demo uses `demo_*` prefixed table names to make it obvious what's example co
 - [Clerk Documentation](https://clerk.com/docs)
 - [Next.js App Router](https://nextjs.org/docs/app)
 - [shadcn/ui Components](https://ui.shadcn.com)
+
+## Hosting / DNS on Coolify
+
+[https://coolify.khronos.io/](https://coolify.khronos.io/)
+
+go to Projects then Resources
++ New
+Private Repository (with GitHub App)
+select khronos-coolify
+select the repository from dropdown of github repos under my account
+select Dockerfile as buildpack
+set domain to whatever subdomain you want (TODO: add steps on how to add custom domains to the app, and to coolify)
+
+
+## Clerk
+
+
+## Stripe
+
