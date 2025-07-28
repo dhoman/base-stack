@@ -262,6 +262,18 @@ set domain to whatever subdomain you want (TODO: add steps on how to add custom 
 
 
 ## Clerk
+https://dashboard.clerk.com/
+create new application (from dropdown (middle one))
+when ready create production environment (some of these steps are same for prod and dev
+)
+settings under developers -> domains (might require you to create dns records)
+the first value (ie "clerk" ) are the host value, the latter value is the data value 
+
+do the steps outlined below for facebook
+https://clerk.com/docs/authentication/social-connections/facebook
+
+
+Developers - API Key
 
 
 ## Stripe
