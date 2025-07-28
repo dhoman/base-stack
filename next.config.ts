@@ -4,6 +4,10 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   // Don't prerender API routes during build
   trailingSlash: false,
+  // Skip page data collection during build
+  experimental: {
+    dynamicIO: false,
+  },
 };
 
 export default nextConfig;

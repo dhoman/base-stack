@@ -10,10 +10,12 @@ interface ItemWithOwnership {
 }
 
 // Server-side service with admin privileges
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL || '',
-  process.env.SUPABASE_SERVICE_ROLE_KEY || ''
-);
+// During build time, environment variables might not be available
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://localhost:54321';
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || 'dummy-key';
+
+const supabase = createClient(supabaseUrl, supabaseKey);
+
 
 export const todoServiceServer = {
   // Profile operations
