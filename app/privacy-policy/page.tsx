@@ -13,7 +13,7 @@ export default function PrivacyPolicyPage() {
         <CardContent className="prose prose-slate max-w-none">
           <h2>1. Introduction</h2>
           <p>
-            Base Stack ("we," "our," or "us") respects your privacy and is committed to protecting your personal data. 
+            Base Stack (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;) respects your privacy and is committed to protecting your personal data. 
             This privacy policy explains how we collect, use, and safeguard your information when you use our application 
             and services.
           </p>
@@ -85,7 +85,7 @@ export default function PrivacyPolicyPage() {
             <li><strong>Withdrawal:</strong> Withdraw consent where processing is based on consent</li>
           </ul>
           <p>
-            To exercise these rights, please contact us using the information provided in the "Contact Us" section below.
+            To exercise these rights, please contact us using the information provided in the &quot;Contact Us&quot; section below.
           </p>
 
           <h2>7. Cookies and Tracking Technologies</h2>
@@ -107,7 +107,7 @@ export default function PrivacyPolicyPage() {
             These services have their own privacy policies, and we encourage you to review them.
           </p>
 
-          <h2>9. Children's Privacy</h2>
+          <h2>9. Children&apos;s Privacy</h2>
           <p>
             Our services are not intended for children under 13 years of age. We do not knowingly collect personal 
             information from children under 13. If we become aware that a child under 13 has provided us with personal 
@@ -123,7 +123,7 @@ export default function PrivacyPolicyPage() {
           <h2>11. Changes to This Policy</h2>
           <p>
             We may update this privacy policy from time to time. We will notify you of any material changes by 
-            posting the new policy on this page and updating the "Last updated" date. Your continued use of our 
+            posting the new policy on this page and updating the &quot;Last updated&quot; date. Your continued use of our 
             services after such changes constitutes acceptance of the updated policy.
           </p>
 
@@ -139,7 +139,7 @@ export default function PrivacyPolicyPage() {
           <div className="mt-8 p-4 bg-blue-50 rounded-lg">
             <p className="text-sm text-blue-800">
               <strong>Note:</strong> This privacy policy is designed to comply with general data protection regulations 
-              including GDPR, CCPA, and Facebook's Platform Policy requirements. For specific legal advice, please 
+              including GDPR, CCPA, and Facebook&apos;s Platform Policy requirements. For specific legal advice, please 
               consult with a qualified attorney.
             </p>
           </div>

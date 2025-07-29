@@ -13,8 +13,8 @@ export default function TermsOfServicePage() {
         <CardContent className="prose prose-slate max-w-none">
           <h2>1. Acceptance of Terms</h2>
           <p>
-            By accessing or using Base Stack ("the Service"), you agree to be bound by these Terms of Service 
-            ("Terms"). If you do not agree to these Terms, please do not use the Service.
+            By accessing or using Base Stack (&quot;the Service&quot;), you agree to be bound by these Terms of Service 
+            (&quot;Terms&quot;). If you do not agree to these Terms, please do not use the Service.
           </p>
 
           <h2>2. Description of Service</h2>
@@ -64,7 +64,7 @@ export default function TermsOfServicePage() {
             <li>Use the Service for any illegal or unauthorized purpose</li>
             <li>Violate any laws, regulations, or third-party rights</li>
             <li>Upload, post, or transmit any harmful, offensive, or inappropriate content</li>
-            <li>Attempt to gain unauthorized access to the Service or other users' accounts</li>
+            <li>Attempt to gain unauthorized access to the Service or other users&apos; accounts</li>
             <li>Interfere with or disrupt the Service or servers</li>
             <li>Use automated scripts, bots, or crawlers to access the Service</li>
             <li>Reverse engineer, decompile, or disassemble any part of the Service</li>
@@ -75,7 +75,7 @@ export default function TermsOfServicePage() {
           
           <h3>5.1 Your Content</h3>
           <p>
-            You retain ownership of all content you create, upload, or store using the Service ("User Content"). 
+            You retain ownership of all content you create, upload, or store using the Service (&quot;User Content&quot;). 
             By using the Service, you grant us a limited, non-exclusive license to store, process, and display 
             your User Content solely for the purpose of providing the Service.
           </p>
@@ -162,7 +162,7 @@ export default function TermsOfServicePage() {
 
           <h2>11. Disclaimers</h2>
           <p>
-            THE SERVICE IS PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT WARRANTIES OF ANY KIND, WHETHER EXPRESS 
+            THE SERVICE IS PROVIDED &quot;AS IS&quot; AND &quot;AS AVAILABLE&quot; WITHOUT WARRANTIES OF ANY KIND, WHETHER EXPRESS 
             OR IMPLIED. WE DISCLAIM ALL WARRANTIES, INCLUDING BUT NOT LIMITED TO IMPLIED WARRANTIES OF MERCHANTABILITY, 
             FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
           </p>
@@ -195,7 +195,7 @@ export default function TermsOfServicePage() {
           <h2>16. Changes to Terms</h2>
           <p>
             We reserve the right to modify these Terms at any time. We will notify users of any material changes 
-            by posting the updated Terms on this page and updating the "Last updated" date. Your continued use of 
+            by posting the updated Terms on this page and updating the &quot;Last updated&quot; date. Your continued use of 
             the Service after such changes constitutes acceptance of the updated Terms.
           </p>
 

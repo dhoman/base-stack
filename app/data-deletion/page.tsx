@@ -1,5 +1,4 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Trash2, Download, AlertTriangle, CheckCircle } from "lucide-react";
 
 export default function DataDeletionPage() {
@@ -77,7 +76,7 @@ export default function DataDeletionPage() {
                 <ol className="text-sm text-green-700 space-y-1">
                   <li>1. Log into your Base Stack account</li>
                   <li>2. Go to Account Settings or Profile</li>
-                  <li>3. Look for "Delete Account" or "Data Deletion" option</li>
+                  <li>3. Look for &quot;Delete Account&quot; or &quot;Data Deletion&quot; option</li>
                   <li>4. Follow the confirmation steps</li>
                   <li>5. Your data will be deleted within 24 hours</li>
                 </ol>
@@ -92,11 +91,11 @@ export default function DataDeletionPage() {
             <h4 className="font-semibold mb-3">Send an email to: <span className="text-blue-600">privacy@khronos.io</span></h4>
             <p className="text-sm text-muted-foreground mb-3">Include the following information in your email:</p>
             <ul className="text-sm space-y-1">
-              <li>• <strong>Subject:</strong> "Data Deletion Request - [Your Email]"</li>
+              <li>• <strong>Subject:</strong> &quot;Data Deletion Request - [Your Email]&quot;</li>
               <li>• <strong>Your full name</strong> as registered in the account</li>
               <li>• <strong>Email address</strong> associated with your account</li>
               <li>• <strong>Reason for deletion</strong> (optional)</li>
-              <li>• <strong>Confirmation statement:</strong> "I request complete deletion of my personal data"</li>
+              <li>• <strong>Confirmation statement:</strong> &quot;I request complete deletion of my personal data&quot;</li>
             </ul>
           </div>
 
@@ -201,7 +200,7 @@ export default function DataDeletionPage() {
           </p>
           <div className="not-prose bg-gray-50 p-4 rounded-lg">
             <p><strong>Email:</strong> privacy@khronos.io</p>
-            <p><strong>Subject Line:</strong> "Data Deletion Support"</p>
+            <p><strong>Subject Line:</strong> &quot;Data Deletion Support&quot;</p>
             <p><strong>Response Time:</strong> We aim to respond within 48 hours</p>
           </div>
 
