@@ -28,14 +28,14 @@ export function AppLayout({ children }: AppLayoutProps) {
             <div className="flex flex-col md:flex-row items-center gap-4 text-sm text-muted-foreground">
               <p>© 2025 Base Stack. All rights reserved.</p>
               <div className="flex items-center gap-4">
-                <Link href="/privacy" className="hover:text-foreground transition-colors">
+                <Link href="/privacy-policy" className="hover:text-foreground transition-colors">
                   Privacy Policy
                 </Link>
-                <Link href="/terms" className="hover:text-foreground transition-colors">
+                <Link href="/terms-of-service" className="hover:text-foreground transition-colors">
                   Terms of Service
                 </Link>
-                <Link href="/support" className="hover:text-foreground transition-colors">
-                  Support
+                <Link href="/data-deletion" className="hover:text-foreground transition-colors">
+                  Data Deletion
                 </Link>
               </div>
             </div>
