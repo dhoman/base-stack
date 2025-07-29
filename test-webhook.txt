@@ -1,3 +1,0 @@
-This is a test file to verify the webhook configuration.
-Created at: 2025-07-29
-Purpose: Testing npm run pre-deploy webhook execution on git commit
