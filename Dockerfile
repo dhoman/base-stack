@@ -44,7 +44,7 @@ ENV SKIP_ENV_VALIDATION=$SKIP_ENV_VALIDATION
 
 RUN npm run lint
 RUN chmod +x scripts/run-migrations.sh
-RUN bash scripts/run-migrations.sh
+RUN sh scripts/run-migrations.sh
 RUN npm run build
 
 # Production image, copy all the files and run next

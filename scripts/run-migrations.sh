@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # Run database migrations against PostgreSQL
 # This script applies all SQL migration files to the production database
