@@ -275,6 +275,14 @@ https://clerk.com/docs/authentication/social-connections/facebook
 do the steps outlined below for google
 https://clerk.com/docs/authentication/social-connections/google
 
+## Supabase Prod
+⏺ Perfect! Now add these environment variables to your main app (not the Supabase service) in Coolify:
+
+  In your main app's environment variables in Coolify, add:
+  - POSTGRES_PASSWORD = (copy the value from your Supabase service's SERVICE_PASSWORD_POSTGRES)
+  - POSTGRES_HOST = (copy the value from your Supabase service's POSTGRES_HOSTNAME)
+  - POSTGRES_DB = (copy the value from your Supabase service's POSTGRES_DB)
+
 
 Developers - API Key
 

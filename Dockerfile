@@ -42,6 +42,8 @@ ENV POSTGRES_HOST=$POSTGRES_HOST
 ENV POSTGRES_DB=$POSTGRES_DB
 ENV SKIP_ENV_VALIDATION=$SKIP_ENV_VALIDATION
 
+RUN npm run lint
+RUN npm run migrate 
 RUN npm run build
 
 # Production image, copy all the files and run next
