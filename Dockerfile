@@ -43,8 +43,6 @@ ENV POSTGRES_DB=$POSTGRES_DB
 ENV SKIP_ENV_VALIDATION=$SKIP_ENV_VALIDATION
 
 RUN npm run lint
-RUN chmod +x scripts/run-migrations.sh
-RUN sh scripts/run-migrations.sh
 RUN npm run build
 
 # Production image, copy all the files and run next
@@ -65,6 +63,11 @@ RUN mkdir -p public
 RUN mkdir .next
 RUN chown nextjs:nodejs .next
 
+# Copy migration scripts and install postgresql client for runtime
+RUN apk add --no-cache postgresql-client
+COPY --from=builder /app/scripts/ ./scripts/
+COPY --from=builder /app/supabase/ ./supabase/
+
 # Automatically leverage output traces to reduce image size
 # https://nextjs.org/docs/advanced-features/output-file-tracing
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
@@ -78,6 +81,10 @@ ENV PORT 3000
 # set hostname to localhost
 ENV HOSTNAME "0.0.0.0"
 
+# Create startup script that runs migrations then starts the app
+COPY --from=builder /app/scripts/run-migrations.sh ./run-migrations.sh
+RUN chmod +x ./run-migrations.sh
+
 # server.js is created by next build from the standalone output
 # https://nextjs.org/docs/pages/api-reference/next-config-js/output
-CMD ["node", "server.js"]
+CMD ["sh", "-c", "./run-migrations.sh && node server.js"]
