@@ -68,6 +68,10 @@ RUN apk add --no-cache postgresql-client
 COPY --from=builder /app/scripts/ ./scripts/
 COPY --from=builder /app/supabase/ ./supabase/
 
+# Create startup script that runs migrations then starts the app
+COPY --from=builder /app/scripts/run-migrations.sh ./run-migrations.sh
+RUN chmod +x ./run-migrations.sh
+
 # Automatically leverage output traces to reduce image size
 # https://nextjs.org/docs/advanced-features/output-file-tracing
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
@@ -80,10 +84,6 @@ EXPOSE 3000
 ENV PORT 3000
 # set hostname to localhost
 ENV HOSTNAME "0.0.0.0"
-
-# Create startup script that runs migrations then starts the app
-COPY --from=builder /app/scripts/run-migrations.sh ./run-migrations.sh
-RUN chmod +x ./run-migrations.sh
 
 # server.js is created by next build from the standalone output
 # https://nextjs.org/docs/pages/api-reference/next-config-js/output
