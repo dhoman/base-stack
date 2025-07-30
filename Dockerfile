@@ -10,14 +10,14 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci --include=dev
 
-# Install PostgreSQL client for running migrations
-RUN apk add --no-cache postgresql-client
-
 # Rebuild the source code only when needed
 FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+
+# Install PostgreSQL client in builder stage for migrations
+RUN apk add --no-cache postgresql-client
 
 # Next.js collects completely anonymous telemetry data about general usage.
 # Learn more here: https://nextjs.org/telemetry
