@@ -43,6 +43,7 @@ ENV POSTGRES_DB=$POSTGRES_DB
 ENV SKIP_ENV_VALIDATION=$SKIP_ENV_VALIDATION
 
 RUN npm run lint
+RUN ls -la scripts/
 RUN npm run migrate 
 RUN npm run build
 
