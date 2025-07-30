@@ -272,6 +272,9 @@ the first value (ie "clerk" ) are the host value, the latter value is the data v
 do the steps outlined below for facebook
 https://clerk.com/docs/authentication/social-connections/facebook
 
+do the steps outlined below for google
+https://clerk.com/docs/authentication/social-connections/google
+
 
 Developers - API Key
 

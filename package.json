@@ -6,7 +6,8 @@
     "start": "next start",
     "lint": "next lint",
     "setup:project-id": "node scripts/setup-project-id.js",
-    "pre-deploy": "npm run lint && npm run build"
+    "pre-deploy": "npm run lint && npm run migrate && npm run build",
+    "migrate": "chmod +x scripts/run-migrations.sh && scripts/run-migrations.sh"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.24.0",
