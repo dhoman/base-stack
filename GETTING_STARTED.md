@@ -283,6 +283,46 @@ https://clerk.com/docs/authentication/social-connections/google
   - POSTGRES_HOST = (copy the value from your Supabase service's POSTGRES_HOSTNAME)
   - POSTGRES_DB = (copy the value from your Supabase service's POSTGRES_DB)
 
+https://coolify.io/docs/services/supabase
+ known bug on the supabase image, have to modify the supabase db thing under the supabase application in coolify and set it to the public then manually edit the docker compose
+
+ > ok, figured out the supadb issue. this site had the rundown. there is a known
+  bug with the supabase image that coolify provides
+  https://coolify.io/docs/services/supabase my question is... when I eventually
+  scale up to 2 applications / 2 instances of supabase running on coolify, how
+  would I have to change the port mappings?
+
+⏺ For scaling to multiple Supabase instances, you'll need to handle port
+  conflicts since each service needs unique external ports:
+
+  Port Mapping Strategy:
+
+  First Supabase instance (existing):
+  - Keep current ports: 8000:8000, 5432:5432, etc.
+
+  Second Supabase instance:
+  - Use different external ports: 8001:8000, 5433:5432, etc.
+  - Internal ports stay the same (right side of mapping)
+
+  Example Setup:
+
+  App 1 + Supabase 1:
+  Supabase ports: 8000:8000, 5432:5432
+  App env: POSTGRES_HOST=supabase-app1, POSTGRES_PORT=5432
+
+  App 2 + Supabase 2:
+  Supabase ports: 8001:8000, 5433:5432
+  App env: POSTGRES_HOST=supabase-app2, POSTGRES_PORT=5432
+
+  Key Points:
+
+  - External ports must be unique across your server
+  - Internal ports stay the same (what the container expects)
+  - Service names should be unique (supabase-app1, supabase-app2)
+  - Each app connects to its own Supabase using the service name
+
+  This way each app has its own isolated Supabase instance with no port
+  conflicts.
 
 Developers - API Key
 
