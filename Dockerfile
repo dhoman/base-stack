@@ -16,8 +16,8 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Install PostgreSQL client in builder stage for migrations
-RUN apk add --no-cache postgresql-client
+# Install Supabase CLI for migrations
+RUN npm install -g supabase
 
 # Next.js collects completely anonymous telemetry data about general usage.
 # Learn more here: https://nextjs.org/telemetry
@@ -28,21 +28,24 @@ RUN apk add --no-cache postgresql-client
 ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_ANON_KEY  
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
-ARG POSTGRES_PASSWORD
-ARG POSTGRES_HOST
-ARG POSTGRES_DB
+ARG SUPABASE_PROJECT_REF
+ARG SUPABASE_ACCESS_TOKEN
+ARG SUPABASE_DB_PASSWORD
 ARG SKIP_ENV_VALIDATION=1
 
 # Set environment variables for build
 ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
 ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
 ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
-ENV POSTGRES_PASSWORD=$POSTGRES_PASSWORD
-ENV POSTGRES_HOST=$POSTGRES_HOST
-ENV POSTGRES_DB=$POSTGRES_DB
+ENV SUPABASE_PROJECT_REF=$SUPABASE_PROJECT_REF
+ENV SUPABASE_ACCESS_TOKEN=$SUPABASE_ACCESS_TOKEN
+ENV SUPABASE_DB_PASSWORD=$SUPABASE_DB_PASSWORD
 ENV SKIP_ENV_VALIDATION=$SKIP_ENV_VALIDATION
 
-RUN npm run lint
+# Run migrations to managed Supabase (fail build if migrations fail)
+RUN supabase link --project-ref $SUPABASE_PROJECT_REF --password $SUPABASE_DB_PASSWORD
+RUN supabase db push --linked
+
 RUN npm run build
 
 # Production image, copy all the files and run next
@@ -63,15 +66,6 @@ RUN mkdir -p public
 RUN mkdir .next
 RUN chown nextjs:nodejs .next
 
-# Copy migration scripts and install postgresql client for runtime
-RUN apk add --no-cache postgresql-client
-COPY --from=builder /app/scripts/ ./scripts/
-COPY --from=builder /app/supabase/ ./supabase/
-
-# Create startup script that runs migrations then starts the app
-COPY --from=builder /app/scripts/run-migrations.sh ./run-migrations.sh
-RUN chmod +x ./run-migrations.sh
-
 # Automatically leverage output traces to reduce image size
 # https://nextjs.org/docs/advanced-features/output-file-tracing
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
@@ -87,4 +81,4 @@ ENV HOSTNAME "0.0.0.0"
 
 # server.js is created by next build from the standalone output
 # https://nextjs.org/docs/pages/api-reference/next-config-js/output
-CMD ["sh", "-c", "./run-migrations.sh && node server.js"]
+CMD ["node", "server.js"]

@@ -329,3 +329,45 @@ Developers - API Key
 
 ## Stripe
 
+
+
+## TODO for me next steps
+
+⏺ 4. Now you need to set up a managed Supabase project and update your
+  environment variables:
+
+  In Coolify, remove these environment variables from your app:
+  - POSTGRES_PASSWORD
+  - POSTGRES_HOST
+  - POSTGRES_DB
+
+  Create a new Supabase project at https://supabase.com and get:
+  - NEXT_PUBLIC_SUPABASE_URL - From your project settings
+  - NEXT_PUBLIC_SUPABASE_ANON_KEY - From your project API settings
+
+  Add these to your Coolify app environment variables:
+  - NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+  - NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+
+  5. Apply your migrations to the managed Supabase:
+
+  Run this locally to apply migrations to your new Supabase project:
+
+  # Link to your managed Supabase project
+  supabase link --project-ref YOUR_PROJECT_REF
+
+  # Push migrations
+  supabase db push
+
+    In your managed Supabase project:
+  1. Go to Settings → API → Generate access token
+  2. Note your project ref (from URL: https://[PROJECT_REF].supabase.co)
+  3. Get your database password
+
+  In Coolify environment variables:
+  - SUPABASE_PROJECT_REF = your project reference
+  - SUPABASE_ACCESS_TOKEN = your access token
+  - SUPABASE_DB_PASSWORD = your database password
+
+  This gives you the safety you want: migrations must succeed for deployment to
+  proceed, and failed deployments won't affect your running app.
