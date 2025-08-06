@@ -20,9 +20,9 @@ COPY . .
 RUN apk add --no-cache curl
 RUN curl -fsSL https://github.com/supabase/cli/releases/latest/download/supabase_linux_amd64.tar.gz -o supabase.tar.gz && \
     tar -xzf supabase.tar.gz && \
-    mv supabase /usr/local/bin/supabase && \
-    chmod +x /usr/local/bin/supabase && \
-    rm supabase.tar.gz
+    find . -name supabase -type f -executable -exec mv {} /usr/local/bin/supabase \; && \
+    rm -rf supabase* && \
+    chmod +x /usr/local/bin/supabase
 
 # Next.js collects completely anonymous telemetry data about general usage.
 # Learn more here: https://nextjs.org/telemetry
