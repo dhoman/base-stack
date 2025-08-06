@@ -18,10 +18,12 @@ COPY . .
 
 # Install Supabase CLI for migrations
 RUN apk add --no-cache curl
-RUN curl -fsSL https://github.com/supabase/cli/releases/latest/download/supabase_linux_amd64.tar.gz -o supabase.tar.gz && \
+RUN mkdir -p /tmp/supabase-cli && \
+    curl -fsSL https://github.com/supabase/cli/releases/latest/download/supabase_linux_amd64.tar.gz -o /tmp/supabase-cli/supabase.tar.gz && \
+    cd /tmp/supabase-cli && \
     tar -xzf supabase.tar.gz && \
     find . -name supabase -type f -executable -exec mv {} /usr/local/bin/supabase \; && \
-    rm -rf supabase* && \
+    rm -rf /tmp/supabase-cli && \
     chmod +x /usr/local/bin/supabase
 
 # Next.js collects completely anonymous telemetry data about general usage.
