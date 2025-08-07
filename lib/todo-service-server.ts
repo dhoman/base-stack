@@ -35,12 +35,16 @@ export const todoServiceServer = {
   },
 
   async getProfile(clerkUserId: string): Promise<Profile | null> {
+    console.log("todoServiceServer.getProfile - Looking for clerkUserId:", clerkUserId);
+    
     const { data, error } = await supabase
       .from('profiles')
       .select('*')
       .eq('clerk_user_id', clerkUserId)
       .single();
 
+    console.log("todoServiceServer.getProfile - Query result:", { data, error: error?.code, message: error?.message });
+    
     if (error && error.code !== 'PGRST116') throw error;
     return data;
   },
