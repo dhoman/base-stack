@@ -174,13 +174,18 @@ export const todoServiceServer = {
     if (!profile) throw new Error('Profile not found');
 
     // Check if user owns the list containing this item
-    const { data: item } = await supabase
+    console.log("updateTodoItem - Checking ownership for itemId:", itemId, "profile.id:", profile.id);
+    
+    const { data: item, error: itemError } = await supabase
       .from('demo_todo_items')
       .select('list_id, demo_todo_lists!inner(owner_id)')
       .eq('id', itemId)
       .single();
 
+    console.log("updateTodoItem - Item query result:", { item, itemError });
+
     if (!item || (item as ItemWithOwnership).demo_todo_lists[0]?.owner_id !== profile.id) {
+      console.log("updateTodoItem - Access denied. Expected owner:", profile.id, "Actual owner:", (item as ItemWithOwnership)?.demo_todo_lists[0]?.owner_id);
       throw new Error('Item not found or access denied');
     }
 
