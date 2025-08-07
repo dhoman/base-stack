@@ -1,12 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
 import type { TodoList, TodoItem, Profile } from "@/lib/types";
 
-// Type for joined query results
+// Type for joined query results - keeping for potential future use
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 interface ItemWithOwnership {
   id?: string;
   list_id: string;
   sort_order?: number;
-  demo_todo_lists: { owner_id: string };
+  demo_todo_lists: { owner_id: string }[];
 }
 
 // Server-side service with admin privileges
@@ -184,8 +185,12 @@ export const todoServiceServer = {
 
     console.log("updateTodoItem - Item query result:", { item, itemError });
 
-    if (!item || (item as ItemWithOwnership).demo_todo_lists?.owner_id !== profile.id) {
-      console.log("updateTodoItem - Access denied. Expected owner:", profile.id, "Actual owner:", (item as ItemWithOwnership)?.demo_todo_lists?.owner_id);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const ownershipData = item as any;
+    const actualOwnerId = ownershipData?.demo_todo_lists?.owner_id || ownershipData?.demo_todo_lists?.[0]?.owner_id;
+    
+    if (!item || actualOwnerId !== profile.id) {
+      console.log("updateTodoItem - Access denied. Expected owner:", profile.id, "Actual owner:", actualOwnerId);
       throw new Error('Item not found or access denied');
     }
 
@@ -212,7 +217,11 @@ export const todoServiceServer = {
       .eq('id', itemId)
       .single();
 
-    if (!item || (item as ItemWithOwnership).demo_todo_lists?.owner_id !== profile.id) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const ownershipData = item as any;
+    const actualOwnerId = ownershipData?.demo_todo_lists?.owner_id || ownershipData?.demo_todo_lists?.[0]?.owner_id;
+    
+    if (!item || actualOwnerId !== profile.id) {
       throw new Error('Item not found or access denied');
     }
 
@@ -236,7 +245,11 @@ export const todoServiceServer = {
       .eq('id', itemId)
       .single();
 
-    if (!item || (item as ItemWithOwnership).demo_todo_lists?.owner_id !== profile.id) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const ownershipData = item as any;
+    const actualOwnerId = ownershipData?.demo_todo_lists?.owner_id || ownershipData?.demo_todo_lists?.[0]?.owner_id;
+    
+    if (!item || actualOwnerId !== profile.id) {
       throw new Error('Item not found or access denied');
     }
 
