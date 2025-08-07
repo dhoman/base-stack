@@ -1,5 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
+// Force dynamic rendering to avoid Clerk validation during build
+export const dynamic = 'force-dynamic';
+
 export default async function Page({
   searchParams,
 }: {

@@ -1,6 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Trash2, Download, AlertTriangle, CheckCircle } from "lucide-react";
 
+// Force dynamic rendering to avoid Clerk validation during build
+export const dynamic = 'force-dynamic';
+
 export default function DataDeletionPage() {
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl">
