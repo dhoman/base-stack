@@ -6,7 +6,7 @@ interface ItemWithOwnership {
   id?: string;
   list_id: string;
   sort_order?: number;
-  demo_todo_lists: Array<{ owner_id: string }>;
+  demo_todo_lists: { owner_id: string };
 }
 
 // Server-side service with admin privileges
@@ -184,8 +184,8 @@ export const todoServiceServer = {
 
     console.log("updateTodoItem - Item query result:", { item, itemError });
 
-    if (!item || (item as ItemWithOwnership).demo_todo_lists[0]?.owner_id !== profile.id) {
-      console.log("updateTodoItem - Access denied. Expected owner:", profile.id, "Actual owner:", (item as ItemWithOwnership)?.demo_todo_lists[0]?.owner_id);
+    if (!item || (item as ItemWithOwnership).demo_todo_lists?.owner_id !== profile.id) {
+      console.log("updateTodoItem - Access denied. Expected owner:", profile.id, "Actual owner:", (item as ItemWithOwnership)?.demo_todo_lists?.owner_id);
       throw new Error('Item not found or access denied');
     }
 
@@ -212,7 +212,7 @@ export const todoServiceServer = {
       .eq('id', itemId)
       .single();
 
-    if (!item || (item as ItemWithOwnership).demo_todo_lists[0]?.owner_id !== profile.id) {
+    if (!item || (item as ItemWithOwnership).demo_todo_lists?.owner_id !== profile.id) {
       throw new Error('Item not found or access denied');
     }
 
@@ -236,7 +236,7 @@ export const todoServiceServer = {
       .eq('id', itemId)
       .single();
 
-    if (!item || (item as ItemWithOwnership).demo_todo_lists[0]?.owner_id !== profile.id) {
+    if (!item || (item as ItemWithOwnership).demo_todo_lists?.owner_id !== profile.id) {
       throw new Error('Item not found or access denied');
     }
 
