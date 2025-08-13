@@ -10,7 +10,7 @@ const defaultUrl = process.env.VERCEL_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
-  title: "Next.js Base Stack",
+  title: "Base Stack",
   description: "The fastest way to build apps with Next.js and Clerk",
 };
 
