@@ -29,7 +29,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 # Build-time environment variables (only needed for static generation)
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_Y2xlcmsua2hyb25vcy5pbyQ
-ARG NEXT_PUBLIC_SUPABASE_URL=https://supabasekong-w8ks4oo0o4gkwko0c4c404k0.khronos.io
+ARG NEXT_PUBLIC_SUPABASE_URL=https://rycqbjlbsrmggtrukaom.supabase.co
 ARG NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_aV1MjLKUvui_lbp4-ajG_Q_U4INzD1h
 ARG SKIP_ENV_VALIDATION=1
 
