@@ -8,14 +8,27 @@ if [ "$ENV" = "prod" ] || [ "$ENV" = "production" ]; then
     ENV_FILE=".env.production"
     IMAGE_TAG="base-stack-prod"
     echo "Building production Docker image..."
-elif [ "$ENV" = "docker" ]; then
+else
+    # For local builds, always use Docker-compatible settings
     ENV_FILE=".env.docker"
     IMAGE_TAG="base-stack-docker"
     echo "Building Docker image for local testing..."
-else
-    ENV_FILE=".env.local"
-    IMAGE_TAG="base-stack-local"
-    echo "Building local Docker image..."
+    
+    # Auto-generate .env.docker if it doesn't exist
+    if [ ! -f "$ENV_FILE" ]; then
+        if [ -f ".env.local" ]; then
+            echo "Creating .env.docker from .env.local with Docker-compatible URLs..."
+            cp ".env.local" "$ENV_FILE"
+            # Replace localhost/127.0.0.1 URLs with host.docker.internal
+            sed -i.bak 's|http://127\.0\.0\.1:|http://host.docker.internal:|g' "$ENV_FILE"
+            sed -i.bak 's|http://localhost:|http://host.docker.internal:|g' "$ENV_FILE"
+            rm "$ENV_FILE.bak" 2>/dev/null || true
+            echo "✓ Created $ENV_FILE with Docker-compatible URLs"
+        else
+            echo "ERROR: .env.local not found! Cannot create $ENV_FILE"
+            exit 1
+        fi
+    fi
 fi
 
 # Check if env file exists
