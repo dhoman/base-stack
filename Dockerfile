@@ -27,11 +27,25 @@ COPY . .
 # Uncomment the following line in case you want to disable telemetry during the build.
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# Build-time environment variables (only needed for static generation)
-ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_Y2xlcmsua2hyb25vcy5pbyQ
-ARG NEXT_PUBLIC_SUPABASE_URL=https://rycqbjlbsrmggtrukaom.supabase.co
-ARG NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_aV1MjLKUvui_lbp4-ajG_Q_U4INzD1h
-ARG SKIP_ENV_VALIDATION=1
+# Build-time environment variables (values provided by Coolify)
+ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+ARG NEXT_PUBLIC_SUPABASE_URL
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
+ARG SKIP_ENV_VALIDATION
+
+# Validate required environment variables
+RUN if [ -z "$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY" ]; then \
+      echo "ERROR: NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY is not set" && exit 1; \
+    fi
+RUN if [ -z "$NEXT_PUBLIC_SUPABASE_URL" ]; then \
+      echo "ERROR: NEXT_PUBLIC_SUPABASE_URL is not set" && exit 1; \
+    fi
+RUN if [ -z "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ]; then \
+      echo "ERROR: NEXT_PUBLIC_SUPABASE_ANON_KEY is not set" && exit 1; \
+    fi
+RUN if [ -z "$SKIP_ENV_VALIDATION" ]; then \
+      echo "ERROR: SKIP_ENV_VALIDATION is not set" && exit 1; \
+    fi
 
 ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL  

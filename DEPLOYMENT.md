@@ -100,3 +100,15 @@ For automated deployments, run migrations in your CI/CD pipeline:
       -e SUPABASE_DB_PASSWORD=${{ secrets.SUPABASE_DB_PASSWORD }} \
       migrate
 ```
+
+## Build app for Local and Production
+
+  Local build (default):
+  ./docker-build.sh
+  # or explicitly
+  ./docker-build.sh local
+
+  Production build:
+  ./docker-build.sh prod
+  # or
+  ./docker-build.sh production
