@@ -371,3 +371,14 @@ Developers - API Key
 
   This gives you the safety you want: migrations must succeed for deployment to
   proceed, and failed deployments won't affect your running app.
+
+
+  ## Updates to this template and pull them into another repo
+
+
+Add as remote and merge (recommended)
+
+  cd /path/to/new-repo
+  git remote add template /Users/dhoman/Source/base-stack
+  git fetch template
+  git merge template/main --allow-unrelated-histories
