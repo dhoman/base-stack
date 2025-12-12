@@ -40,24 +40,80 @@ You can view a fully working demo at [demo-nextjs-with-supabase.vercel.app](http
 
 ## Clone and run locally
 
-1. You'll first need a Supabase project which can be made [via the Supabase dashboard](https://database.new)
-
-3. Use `cd` to change into the app's directory
+1. Clone this repo or use it as a template:
 
    ```bash
-   cd with-supabase-app
+   git clone https://github.com/your-username/base-stack.git my-app
+   cd my-app
    ```
 
-4. Rename `.env.example` to `.env.local` and update the following:
+2. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+3. **Configure Supabase** - Choose either local development OR cloud:
+
+   ### Option A: Local Supabase Development (Recommended for new projects)
+
+   Run the setup script to configure unique ports for your project (avoids conflicts with other local Supabase instances):
+
+   ```bash
+   node scripts/setup-supabase.js
+   ```
+
+   This script automatically:
+   - Sets a unique `project_id` based on your directory name
+   - Assigns a deterministic port range to avoid conflicts
+
+   **Available options:**
+
+   ```bash
+   # Custom port base (54000-65000 range)
+   node scripts/setup-supabase.js --port-base 55000
+
+   # Generate new JWT secret
+   node scripts/setup-supabase.js --new-jwt
+
+   # Override project ID
+   node scripts/setup-supabase.js --project-id myapp
+
+   # Combine options
+   node scripts/setup-supabase.js --port-base 55000 --new-jwt
+   ```
+
+   Then start local Supabase:
+
+   ```bash
+   supabase start
+   ```
+
+   Copy the output values to `.env.local`:
+
+   ```bash
+   cp .env.example .env.local
+   # Update with the API URL and anon key from `supabase start` output
+   ```
+
+   ### Option B: Cloud Supabase
+
+   Create a project [via the Supabase dashboard](https://database.new), then:
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+   Update `.env.local` with your project credentials:
 
    ```
    NEXT_PUBLIC_SUPABASE_URL=[INSERT SUPABASE PROJECT URL]
    NEXT_PUBLIC_SUPABASE_ANON_KEY=[INSERT SUPABASE PROJECT API ANON KEY]
    ```
 
-   Both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` can be found in [your Supabase project's API settings](https://supabase.com/dashboard/project/_?showConnect=true)
+   Both values can be found in [your Supabase project's API settings](https://supabase.com/dashboard/project/_?showConnect=true)
 
-5. You can now run the Next.js local development server:
+4. Run the Next.js development server:
 
    ```bash
    npm run dev
@@ -65,9 +121,9 @@ You can view a fully working demo at [demo-nextjs-with-supabase.vercel.app](http
 
    The starter kit should now be running on [localhost:3000](http://localhost:3000/).
 
-6. This template comes with the default shadcn/ui style initialized. If you instead want other ui.shadcn styles, delete `components.json` and [re-install shadcn/ui](https://ui.shadcn.com/docs/installation/next)
+5. This template comes with the default shadcn/ui style initialized. If you instead want other ui.shadcn styles, delete `components.json` and [re-install shadcn/ui](https://ui.shadcn.com/docs/installation/next)
 
-> Check out [the docs for Local Development](https://supabase.com/docs/guides/getting-started/local-development) to also run Supabase locally.
+> Check out [the docs for Local Development](https://supabase.com/docs/guides/getting-started/local-development) for more on running Supabase locally.
 
 ## Feedback and issues
 
