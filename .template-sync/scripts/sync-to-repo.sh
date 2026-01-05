@@ -88,8 +88,9 @@ echo "$MANIFEST" | jq -c '.syncRules[]' | while read -r rule; do
 
     echo "SYNC: [$RULE_ID] $SOURCE -> $DEST (strategy: $STRATEGY)"
 
-    SOURCE_PATH="$SOURCE_DIR/$SOURCE"
-    DEST_PATH="$DEST_DIR/$DEST"
+    # Normalize paths (remove trailing slashes)
+    SOURCE_PATH="$SOURCE_DIR/${SOURCE%/}"
+    DEST_PATH="$DEST_DIR/${DEST%/}"
 
     case "$STRATEGY" in
         "mirror")
@@ -135,8 +136,8 @@ echo "$MANIFEST" | jq -c '.syncRules[]' | while read -r rule; do
                 # If includes specified, only process those
                 if [ -n "$INCLUDES" ]; then
                     for include in $INCLUDES; do
-                        INCLUDE_SRC="$SOURCE_DIR/$(dirname "$SOURCE")/$include"
-                        INCLUDE_DEST="$DEST_DIR/$(dirname "$DEST")/$include"
+                        INCLUDE_SRC="$SOURCE_PATH/$include"
+                        INCLUDE_DEST="$DEST_PATH/$include"
 
                         if [ -f "$INCLUDE_SRC" ]; then
                             mkdir -p "$(dirname "$INCLUDE_DEST")"
@@ -151,6 +152,8 @@ echo "$MANIFEST" | jq -c '.syncRules[]' | while read -r rule; do
                                     echo "  Skipped (exists, unchanged): $include"
                                 fi
                             fi
+                        else
+                            echo "  WARNING: Include file not found: $INCLUDE_SRC"
                         fi
                     done
                 else

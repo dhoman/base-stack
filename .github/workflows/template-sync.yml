@@ -231,12 +231,12 @@ jobs:
           *Automated by [Template Sync Workflow](https://github.com/${{ github.repository }}/actions)*
           EOF
 
+          # Create PR (labels are optional - they may not exist in downstream repo)
           gh pr create \
             --title "chore: sync from base-stack template (${{ needs.prepare-sync.outputs.sync_id }})" \
             --body-file /tmp/pr-body.md \
             --base "${{ matrix.baseBranch || 'main' }}" \
-            --head "${{ steps.branch.outputs.name }}" \
-            --label "template-sync,automated"
+            --head "${{ steps.branch.outputs.name }}" || true
 
       - name: Report dry run results
         if: steps.sync.outputs.has_changes == 'true' && github.event.inputs.dry_run == 'true'
