@@ -1,0 +1,128 @@
+{
+  "version": "1.0.0",
+  "description": "Defines files and directories to sync from base-stack template to downstream repos",
+  "syncRules": [
+    {
+      "id": "ui-components",
+      "description": "Shadcn UI components",
+      "source": "components/ui/",
+      "destination": "components/ui/",
+      "strategy": "mirror"
+    },
+    {
+      "id": "lib-supabase",
+      "description": "Supabase client configuration",
+      "source": "lib/supabase/",
+      "destination": "lib/supabase/",
+      "strategy": "merge"
+    },
+    {
+      "id": "lib-utils",
+      "description": "Utility functions",
+      "source": "lib/utils.ts",
+      "destination": "lib/utils.ts",
+      "strategy": "replace"
+    },
+    {
+      "id": "supabase-migrations",
+      "description": "Database migrations (additive only)",
+      "source": "supabase/migrations/",
+      "destination": "supabase/migrations/",
+      "strategy": "merge"
+    },
+    {
+      "id": "supabase-config",
+      "description": "Supabase config (skip if modified - has unique project_id)",
+      "source": "supabase/config.toml",
+      "destination": "supabase/config.toml",
+      "strategy": "skip-if-modified"
+    },
+    {
+      "id": "dockerfile",
+      "description": "Main Dockerfile",
+      "source": "Dockerfile",
+      "destination": "Dockerfile",
+      "strategy": "replace"
+    },
+    {
+      "id": "dockerfile-migrate",
+      "description": "Migration Dockerfile",
+      "source": "Dockerfile.migrate",
+      "destination": "Dockerfile.migrate",
+      "strategy": "replace"
+    },
+    {
+      "id": "docker-build-script",
+      "description": "Docker build helper script",
+      "source": "docker-build.sh",
+      "destination": "docker-build.sh",
+      "strategy": "replace"
+    },
+    {
+      "id": "docker-compose",
+      "description": "Production docker-compose",
+      "source": "docker-compose.prod.yml",
+      "destination": "docker-compose.prod.yml",
+      "strategy": "replace"
+    },
+    {
+      "id": "scripts",
+      "description": "Setup and deployment scripts",
+      "source": "scripts/",
+      "destination": "scripts/",
+      "strategy": "merge",
+      "include": [
+        "migrate.sh",
+        "setup-supabase.js",
+        "dev.sh"
+      ]
+    },
+    {
+      "id": "tailwind-config",
+      "description": "Tailwind CSS configuration",
+      "source": "tailwind.config.ts",
+      "destination": "tailwind.config.ts",
+      "strategy": "replace"
+    },
+    {
+      "id": "postcss-config",
+      "description": "PostCSS configuration",
+      "source": "postcss.config.mjs",
+      "destination": "postcss.config.mjs",
+      "strategy": "replace"
+    },
+    {
+      "id": "components-json",
+      "description": "Shadcn components.json",
+      "source": "components.json",
+      "destination": "components.json",
+      "strategy": "replace"
+    },
+    {
+      "id": "middleware",
+      "description": "Auth middleware (skip if modified)",
+      "source": "middleware.ts",
+      "destination": "middleware.ts",
+      "strategy": "skip-if-modified"
+    },
+    {
+      "id": "env-example",
+      "description": "Environment variable template",
+      "source": ".env.example",
+      "destination": ".env.example",
+      "strategy": "merge-env"
+    }
+  ],
+  "globalExcludes": [
+    "lib/todo-service.ts",
+    "lib/todo-service-server.ts",
+    "lib/types.ts"
+  ],
+  "strategies": {
+    "mirror": "Copy all files, overwriting destination (includes deletes)",
+    "replace": "Replace single file entirely",
+    "merge": "Only add new files, never delete or overwrite existing",
+    "skip-if-modified": "Skip if destination file differs from source",
+    "merge-env": "Add new env vars without removing existing ones"
+  }
+}

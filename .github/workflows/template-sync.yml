@@ -1,0 +1,286 @@
+name: Template Sync to Downstream Repos
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'components/ui/**'
+      - 'lib/**'
+      - 'scripts/**'
+      - 'supabase/migrations/**'
+      - 'Dockerfile*'
+      - 'docker-build.sh'
+      - 'docker-compose.prod.yml'
+      - 'tailwind.config.ts'
+      - 'postcss.config.mjs'
+      - 'components.json'
+      - 'middleware.ts'
+      - '.env.example'
+      - '.template-sync/**'
+  workflow_dispatch:
+    inputs:
+      target_repo:
+        description: 'Specific repo to sync (leave empty for all)'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Dry run - preview changes without creating PRs'
+        required: false
+        default: 'false'
+        type: boolean
+      force_sync:
+        description: 'Force sync even if no changes detected'
+        required: false
+        default: 'false'
+        type: boolean
+
+env:
+  SYNC_BRANCH_PREFIX: template-sync
+  NODE_VERSION: '18'
+
+jobs:
+  prepare-sync:
+    name: Prepare Sync Matrix
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+      sync_id: ${{ steps.sync-id.outputs.id }}
+      has_repos: ${{ steps.set-matrix.outputs.has_repos }}
+    steps:
+      - name: Checkout base-stack
+        uses: actions/checkout@v4
+
+      - name: Generate Sync ID
+        id: sync-id
+        run: echo "id=$(date +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+
+      - name: Read downstream repos config
+        id: set-matrix
+        run: |
+          CONFIG=$(cat .template-sync/downstream-repos.json)
+
+          # Filter repos based on input
+          if [ -n "${{ github.event.inputs.target_repo }}" ]; then
+            # Specific repo requested
+            REPOS=$(echo "$CONFIG" | jq -c --arg repo "${{ github.event.inputs.target_repo }}" \
+              '[.repositories[] | select(.enabled == true and .repo == $repo)]')
+          else
+            # All enabled repos
+            REPOS=$(echo "$CONFIG" | jq -c '[.repositories[] | select(.enabled == true)]')
+          fi
+
+          REPO_COUNT=$(echo "$REPOS" | jq 'length')
+
+          if [ "$REPO_COUNT" -eq 0 ]; then
+            echo "No enabled repositories found to sync"
+            echo "has_repos=false" >> $GITHUB_OUTPUT
+            echo "matrix={\"include\":[]}" >> $GITHUB_OUTPUT
+          else
+            echo "Found $REPO_COUNT repositories to sync"
+            echo "has_repos=true" >> $GITHUB_OUTPUT
+            MATRIX=$(echo "$REPOS" | jq -c '{include: .}')
+            echo "matrix=$MATRIX" >> $GITHUB_OUTPUT
+          fi
+
+  sync-repos:
+    name: Sync to ${{ matrix.name }}
+    needs: prepare-sync
+    if: needs.prepare-sync.outputs.has_repos == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix: ${{ fromJson(needs.prepare-sync.outputs.matrix) }}
+    steps:
+      - name: Checkout base-stack (source)
+        uses: actions/checkout@v4
+        with:
+          path: base-stack
+          fetch-depth: 2
+
+      - name: Checkout downstream repo
+        id: checkout-downstream
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.owner }}/${{ matrix.repo }}
+          path: downstream
+          token: ${{ secrets.TEMPLATE_SYNC_PAT }}
+          fetch-depth: 1
+          ref: ${{ matrix.baseBranch || 'main' }}
+
+      - name: Handle checkout failure
+        if: steps.checkout-downstream.outcome == 'failure'
+        run: |
+          echo "::error::Failed to checkout ${{ matrix.owner }}/${{ matrix.repo }}"
+          echo "Check that TEMPLATE_SYNC_PAT has access to this repository"
+          exit 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install jq
+        run: sudo apt-get install -y jq
+
+      - name: Configure Git
+        run: |
+          git config --global user.name "Template Sync Bot"
+          git config --global user.email "template-sync[bot]@users.noreply.github.com"
+
+      - name: Determine sync branch name
+        id: branch
+        run: |
+          BRANCH_NAME="${{ env.SYNC_BRANCH_PREFIX }}/${{ needs.prepare-sync.outputs.sync_id }}"
+          echo "name=$BRANCH_NAME" >> $GITHUB_OUTPUT
+
+      - name: Create sync branch in downstream
+        working-directory: downstream
+        run: |
+          git checkout -b "${{ steps.branch.outputs.name }}"
+
+      - name: Run sync script
+        id: sync
+        env:
+          SYNC_MANIFEST: base-stack/.template-sync/sync-manifest.json
+          DOWNSTREAM_CONFIG: base-stack/.template-sync/downstream-repos.json
+          TARGET_REPO: ${{ matrix.repo }}
+        run: |
+          chmod +x base-stack/.template-sync/scripts/sync-to-repo.sh
+
+          # Run sync
+          bash base-stack/.template-sync/scripts/sync-to-repo.sh \
+            "base-stack" \
+            "downstream" \
+            "$SYNC_MANIFEST" \
+            "$DOWNSTREAM_CONFIG" \
+            "$TARGET_REPO"
+
+          # Check for changes
+          cd downstream
+          if git diff --quiet && git diff --cached --quiet; then
+            echo "has_changes=false" >> $GITHUB_OUTPUT
+            echo "No changes to sync for ${{ matrix.name }}"
+          else
+            echo "has_changes=true" >> $GITHUB_OUTPUT
+
+            # Get list of changed files
+            CHANGED_FILES=$(git status --porcelain | head -50)
+            echo "changed_files<<EOF" >> $GITHUB_OUTPUT
+            echo "$CHANGED_FILES" >> $GITHUB_OUTPUT
+            echo "EOF" >> $GITHUB_OUTPUT
+
+            FILE_COUNT=$(git status --porcelain | wc -l | tr -d ' ')
+            echo "file_count=$FILE_COUNT" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Commit changes
+        if: steps.sync.outputs.has_changes == 'true' && github.event.inputs.dry_run != 'true'
+        working-directory: downstream
+        run: |
+          git add -A
+
+          cat > /tmp/commit-msg << EOF
+          chore: sync from base-stack template
+
+          Sync ID: ${{ needs.prepare-sync.outputs.sync_id }}
+          Source: ${{ github.repository }}@${{ github.sha }}
+          Files changed: ${{ steps.sync.outputs.file_count }}
+
+          Automated sync from base-stack template repository.
+          EOF
+
+          git commit -F /tmp/commit-msg
+
+      - name: Push branch
+        if: steps.sync.outputs.has_changes == 'true' && github.event.inputs.dry_run != 'true'
+        working-directory: downstream
+        run: |
+          git push -u origin "${{ steps.branch.outputs.name }}"
+
+      - name: Create Pull Request
+        if: steps.sync.outputs.has_changes == 'true' && github.event.inputs.dry_run != 'true'
+        working-directory: downstream
+        env:
+          GH_TOKEN: ${{ secrets.TEMPLATE_SYNC_PAT }}
+        run: |
+          cat > /tmp/pr-body.md << 'EOF'
+          ## Template Sync from base-stack
+
+          This PR was automatically generated to sync changes from the `base-stack` template repository.
+
+          ### Sync Details
+          - **Sync ID:** `${{ needs.prepare-sync.outputs.sync_id }}`
+          - **Source Repository:** [${{ github.repository }}](https://github.com/${{ github.repository }})
+          - **Source Commit:** [`${{ github.sha }}`](https://github.com/${{ github.repository }}/commit/${{ github.sha }})
+          - **Files Changed:** ${{ steps.sync.outputs.file_count }}
+
+          ### Changed Files
+          ```
+          ${{ steps.sync.outputs.changed_files }}
+          ```
+
+          ### Review Instructions
+          1. Review each file change carefully
+          2. Some files may have been intentionally modified in this repo - check if you want to accept the template version
+          3. If a file should not be synced in the future, add the rule ID to `excludeRules` in downstream-repos.json
+          4. Merge when ready, or close if changes are not needed
+
+          ---
+          *Automated by [Template Sync Workflow](https://github.com/${{ github.repository }}/actions)*
+          EOF
+
+          gh pr create \
+            --title "chore: sync from base-stack template (${{ needs.prepare-sync.outputs.sync_id }})" \
+            --body-file /tmp/pr-body.md \
+            --base "${{ matrix.baseBranch || 'main' }}" \
+            --head "${{ steps.branch.outputs.name }}" \
+            --label "template-sync,automated"
+
+      - name: Report dry run results
+        if: steps.sync.outputs.has_changes == 'true' && github.event.inputs.dry_run == 'true'
+        run: |
+          echo "::notice title=Dry Run::Would sync ${{ steps.sync.outputs.file_count }} files to ${{ matrix.name }}"
+          echo "Changed files:"
+          echo "${{ steps.sync.outputs.changed_files }}"
+
+      - name: Report sync status
+        if: always()
+        run: |
+          if [ "${{ steps.sync.outputs.has_changes }}" == "true" ]; then
+            if [ "${{ github.event.inputs.dry_run }}" == "true" ]; then
+              echo "::notice title=Dry Run Complete::Would sync changes to ${{ matrix.name }}"
+            else
+              echo "::notice title=Sync Complete::Created PR for ${{ matrix.name }}"
+            fi
+          else
+            echo "::notice title=No Changes::No changes to sync for ${{ matrix.name }}"
+          fi
+
+      # Rate limit protection
+      - name: Rate limit delay
+        if: always()
+        run: sleep 5
+
+  summary:
+    name: Sync Summary
+    needs: [prepare-sync, sync-repos]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Generate Summary
+        run: |
+          echo "## Template Sync Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Sync ID:** \`${{ needs.prepare-sync.outputs.sync_id }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Triggered by:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Source commit:** [\`${{ github.sha }}\`](https://github.com/${{ github.repository }}/commit/${{ github.sha }})" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          if [ "${{ github.event.inputs.dry_run }}" == "true" ]; then
+            echo "> **Note:** This was a dry run. No PRs were created." >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+          fi
+
+          echo "Check individual job logs for detailed sync results." >> $GITHUB_STEP_SUMMARY

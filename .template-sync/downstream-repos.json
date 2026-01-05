@@ -1,0 +1,41 @@
+{
+  "version": "1.0.0",
+  "description": "List of downstream repositories to sync from base-stack template",
+  "defaults": {
+    "baseBranch": "main",
+    "syncBranchPrefix": "template-sync",
+    "labels": ["template-sync", "automated"]
+  },
+  "repositories": [
+    {
+      "name": "example-project",
+      "owner": "dhoman",
+      "repo": "example-project",
+      "enabled": false,
+      "baseBranch": "main",
+      "excludeRules": [],
+      "syncRuleOverrides": {},
+      "_comment": "Template entry - duplicate and modify for your repos"
+    },
+    {
+      "name": "stonks",
+      "owner": "dhoman",
+      "repo": "stonks",
+      "enabled": true,
+      "baseBranch": "main",
+      "excludeRules": [],
+      "syncRuleOverrides": {},
+      "_comment": "unusual whales etl thing"
+    },
+    {
+      "name": "eunomia",
+      "owner": "dhoman",
+      "repo": "eunomia",
+      "enabled": true,
+      "baseBranch": "main",
+      "excludeRules": [],
+      "syncRuleOverrides": {},
+      "_comment": "AI MBA business consultant"
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+name: Cleanup Stale Sync Branches
+
+on:
+  schedule:
+    # Run weekly on Sunday at midnight UTC
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+    inputs:
+      days_old:
+        description: 'Delete branches older than N days'
+        required: false
+        default: '30'
+        type: string
+      dry_run:
+        description: 'Dry run - list branches without deleting'
+        required: false
+        default: 'false'
+        type: boolean
+
+jobs:
+  cleanup:
+    name: Cleanup Stale Branches
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read downstream repos
+        id: repos
+        run: |
+          REPOS=$(cat .template-sync/downstream-repos.json | jq -r '.repositories[] | select(.enabled == true) | "\(.owner)/\(.repo)"')
+          echo "repos<<EOF" >> $GITHUB_OUTPUT
+          echo "$REPOS" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+          REPO_COUNT=$(echo "$REPOS" | wc -l | tr -d ' ')
+          echo "Found $REPO_COUNT enabled repositories"
+
+      - name: Cleanup old sync branches
+        env:
+          GH_TOKEN: ${{ secrets.TEMPLATE_SYNC_PAT }}
+          DAYS_OLD: ${{ github.event.inputs.days_old || '30' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          CUTOFF_DATE=$(date -d "$DAYS_OLD days ago" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -v-${DAYS_OLD}d +%Y-%m-%dT%H:%M:%SZ)
+
+          echo "Cleaning up branches older than: $CUTOFF_DATE"
+          echo ""
+
+          TOTAL_DELETED=0
+          TOTAL_SKIPPED=0
+
+          while IFS= read -r repo; do
+            [ -z "$repo" ] && continue
+
+            echo "=== Processing $repo ==="
+
+            # List branches matching sync pattern
+            BRANCHES=$(gh api "repos/$repo/branches" --paginate --jq '.[].name | select(startswith("template-sync/"))' 2>/dev/null || echo "")
+
+            if [ -z "$BRANCHES" ]; then
+              echo "  No sync branches found"
+              continue
+            fi
+
+            while IFS= read -r branch; do
+              [ -z "$branch" ] && continue
+
+              # Get branch commit date
+              BRANCH_DATE=$(gh api "repos/$repo/branches/$branch" --jq '.commit.commit.author.date' 2>/dev/null || echo "")
+
+              if [ -z "$BRANCH_DATE" ]; then
+                echo "  Could not get date for $branch, skipping"
+                continue
+              fi
+
+              # Compare dates
+              if [[ "$BRANCH_DATE" < "$CUTOFF_DATE" ]]; then
+                if [ "$DRY_RUN" == "true" ]; then
+                  echo "  Would delete: $branch (created: $BRANCH_DATE)"
+                else
+                  echo "  Deleting: $branch (created: $BRANCH_DATE)"
+                  gh api -X DELETE "repos/$repo/git/refs/heads/$branch" 2>/dev/null || echo "    Failed to delete"
+                fi
+                TOTAL_DELETED=$((TOTAL_DELETED + 1))
+              else
+                echo "  Keeping: $branch (created: $BRANCH_DATE)"
+                TOTAL_SKIPPED=$((TOTAL_SKIPPED + 1))
+              fi
+            done <<< "$BRANCHES"
+
+            echo ""
+          done <<< "${{ steps.repos.outputs.repos }}"
+
+          echo "=== Summary ==="
+          if [ "$DRY_RUN" == "true" ]; then
+            echo "Would delete: $TOTAL_DELETED branches"
+          else
+            echo "Deleted: $TOTAL_DELETED branches"
+          fi
+          echo "Kept: $TOTAL_SKIPPED branches"
+
+      - name: Generate Summary
+        run: |
+          echo "## Sync Branch Cleanup Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Cutoff:** Branches older than ${{ github.event.inputs.days_old || '30' }} days" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ github.event.inputs.dry_run }}" == "true" ]; then
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "> **Note:** This was a dry run. No branches were deleted." >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Check job logs for detailed results." >> $GITHUB_STEP_SUMMARY
