@@ -33,19 +33,26 @@ const hasFlag = (name) => args.includes(name);
 // Configuration
 const CONFIG_PATH = 'supabase/config.toml';
 
-// Port offsets from base (matching Supabase defaults)
+// Port offsets from base (simple sequential offsets)
 const PORT_OFFSETS = {
-  shadow_port: 320,    // 54320 -> shadow database
-  api_port: 321,       // 54321 -> API
-  db_port: 322,        // 54322 -> Database
-  studio_port: 323,    // 54323 -> Studio
-  inbucket_port: 324,  // 54324 -> Email testing
-  analytics_port: 327, // 54327 -> Analytics
-  pooler_port: 329,    // 54329 -> Connection pooler
+  shadow_port: 0,      // Base + 0: shadow database
+  api_port: 1,         // Base + 1: API
+  db_port: 2,          // Base + 2: Database
+  studio_port: 3,      // Base + 3: Studio
+  inbucket_port: 4,    // Base + 4: Email testing
+  analytics_port: 7,   // Base + 7: Analytics
+  pooler_port: 9,      // Base + 9: Connection pooler
 };
+const INSPECTOR_OFFSET = 10;
 
-// Inspector port is separate (not based on 54xxx range)
-const INSPECTOR_PORT_DEFAULT = 8083;
+// Ports to avoid (common services that might conflict)
+const BLACKLISTED_PORTS = [
+  3000, 3001, 3002,    // Common dev servers (Next.js, React, etc.)
+  5432, 5433,          // PostgreSQL
+  6379,                // Redis
+  8080, 8081, 8082, 8083, 8084, 8085, 8086, // Common app servers
+  27017,               // MongoDB
+];
 
 function generateJwtSecret() {
   return crypto.randomBytes(64).toString('base64');
@@ -55,9 +62,24 @@ function getProjectIdFromDirectory() {
   return path.basename(process.cwd());
 }
 
+/**
+ * Check if a port range is safe (doesn't include blacklisted ports)
+ */
+function isPortRangeSafe(base) {
+  const maxOffset = Math.max(...Object.values(PORT_OFFSETS), INSPECTOR_OFFSET);
+  for (let offset = 0; offset <= maxOffset; offset++) {
+    if (BLACKLISTED_PORTS.includes(base + offset)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Generate a deterministic port base from project name
+ * Uses range 40000-60000 with 500 ports per project (40 possible slots)
+ */
 function calculatePortBase(projectId) {
-  // Generate a deterministic port base from project name
-  // This ensures the same project always gets the same ports
   let hash = 0;
   for (let i = 0; i < projectId.length; i++) {
     const char = projectId.charCodeAt(i);
@@ -65,10 +87,64 @@ function calculatePortBase(projectId) {
     hash = hash & hash; // Convert to 32bit integer
   }
 
-  // Map to a port range: 54000-59000 (gives us ~50 possible bases)
-  // Using modulo to get a number 0-50, then multiply by 100 and add to 54000
-  const offset = Math.abs(hash % 50) * 100;
-  return 54000 + offset;
+  // Range: 40000-60000, 500 ports per project = 40 slots
+  let slot = Math.abs(hash % 40);
+  let portBase = 40000 + (slot * 500);
+
+  // If the calculated range includes blacklisted ports, try next slot
+  let attempts = 0;
+  while (!isPortRangeSafe(portBase) && attempts < 40) {
+    slot = (slot + 1) % 40;
+    portBase = 40000 + (slot * 500);
+    attempts++;
+  }
+
+  return portBase;
+}
+
+/**
+ * Update a port value within a specific TOML section
+ * @param {string} content - The TOML content
+ * @param {string} section - The section name (e.g., 'api', 'db', 'db.pooler')
+ * @param {string} key - The key name (e.g., 'port', 'shadow_port')
+ * @param {number} newPort - The new port value
+ * @returns {string} - Updated content
+ */
+function updatePortInSection(content, section, key, newPort) {
+  const lines = content.split('\n');
+  const sectionHeader = `[${section}]`;
+  let inSection = false;
+  let sectionDepth = section.split('.').length;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+
+    // Check if we're entering the target section
+    if (line === sectionHeader) {
+      inSection = true;
+      continue;
+    }
+
+    // Check if we've left the section (hit another section header)
+    if (inSection && line.startsWith('[')) {
+      // Check if it's a subsection or a new section
+      const newSectionDepth = (line.match(/\./g) || []).length + 1;
+      if (!line.startsWith(`[${section}.`) || newSectionDepth <= sectionDepth) {
+        inSection = false;
+      }
+    }
+
+    // If we're in the section, look for the key
+    if (inSection) {
+      const keyPattern = new RegExp(`^(${key}\\s*=\\s*)\\d+(\\s*#.*)?$`);
+      if (keyPattern.test(line)) {
+        lines[i] = lines[i].replace(keyPattern, `$1${newPort}$2`);
+        break;
+      }
+    }
+  }
+
+  return lines.join('\n');
 }
 
 function updateConfig(config, projectId, portBase, newJwt) {
@@ -80,48 +156,15 @@ function updateConfig(config, projectId, portBase, newJwt) {
     `project_id = "${projectId}"`
   );
 
-  // Update ports
-  updated = updated.replace(
-    /^(port = )54321(\s*#.*)?$/m,
-    `$1${portBase + PORT_OFFSETS.api_port}$2`
-  );
-
-  updated = updated.replace(
-    /^(port = )54322(\s*#.*)?$/m,
-    `$1${portBase + PORT_OFFSETS.db_port}$2`
-  );
-
-  updated = updated.replace(
-    /^(shadow_port = )54320(\s*#.*)?$/m,
-    `$1${portBase + PORT_OFFSETS.shadow_port}$2`
-  );
-
-  updated = updated.replace(
-    /^(port = )54323(\s*#.*)?$/m,
-    `$1${portBase + PORT_OFFSETS.studio_port}$2`
-  );
-
-  updated = updated.replace(
-    /^(port = )54324(\s*#.*)?$/m,
-    `$1${portBase + PORT_OFFSETS.inbucket_port}$2`
-  );
-
-  updated = updated.replace(
-    /^(port = )54327(\s*#.*)?$/m,
-    `$1${portBase + PORT_OFFSETS.analytics_port}$2`
-  );
-
-  updated = updated.replace(
-    /^(port = )54329(\s*#.*)?$/m,
-    `$1${portBase + PORT_OFFSETS.pooler_port}$2`
-  );
-
-  // Update inspector port (offset from 8083 based on port base)
-  const inspectorOffset = Math.floor((portBase - 54000) / 100);
-  updated = updated.replace(
-    /^(inspector_port = )\d+/m,
-    `$1${INSPECTOR_PORT_DEFAULT + inspectorOffset}`
-  );
+  // Update ports in their respective sections
+  updated = updatePortInSection(updated, 'api', 'port', portBase + PORT_OFFSETS.api_port);
+  updated = updatePortInSection(updated, 'db', 'port', portBase + PORT_OFFSETS.db_port);
+  updated = updatePortInSection(updated, 'db', 'shadow_port', portBase + PORT_OFFSETS.shadow_port);
+  updated = updatePortInSection(updated, 'db.pooler', 'port', portBase + PORT_OFFSETS.pooler_port);
+  updated = updatePortInSection(updated, 'studio', 'port', portBase + PORT_OFFSETS.studio_port);
+  updated = updatePortInSection(updated, 'inbucket', 'port', portBase + PORT_OFFSETS.inbucket_port);
+  updated = updatePortInSection(updated, 'analytics', 'port', portBase + PORT_OFFSETS.analytics_port);
+  updated = updatePortInSection(updated, 'edge_runtime', 'inspector_port', portBase + INSPECTOR_OFFSET);
 
   // Optionally add/update JWT secret
   if (newJwt) {
@@ -164,6 +207,9 @@ function main() {
       console.error('Error: --port-base must be a number between 1024 and 65000');
       process.exit(1);
     }
+    if (!isPortRangeSafe(portBase)) {
+      console.warn('Warning: Custom port base may conflict with common services');
+    }
   } else {
     portBase = calculatePortBase(projectId);
   }
@@ -179,27 +225,33 @@ function main() {
   fs.writeFileSync(CONFIG_PATH, updated);
 
   // Output summary
-  console.log('\n┌─────────────────────────────────────────────────────────────┐');
-  console.log('│              Supabase Local Config Updated                  │');
-  console.log('├─────────────────────────────────────────────────────────────┤');
-  console.log(`│  Project ID:     ${projectId.padEnd(42)}│`);
-  console.log(`│  Port Base:      ${String(portBase).padEnd(42)}│`);
-  console.log('├─────────────────────────────────────────────────────────────┤');
-  console.log('│  Service              Port                                  │');
-  console.log('├─────────────────────────────────────────────────────────────┤');
-  console.log(`│  API URL:             http://localhost:${portBase + PORT_OFFSETS.api_port}                  │`);
-  console.log(`│  Database:            localhost:${portBase + PORT_OFFSETS.db_port}                        │`);
-  console.log(`│  Studio:              http://localhost:${portBase + PORT_OFFSETS.studio_port}                  │`);
-  console.log(`│  Inbucket (Email):    http://localhost:${portBase + PORT_OFFSETS.inbucket_port}                  │`);
-  console.log(`│  Analytics:           http://localhost:${portBase + PORT_OFFSETS.analytics_port}                  │`);
+  const apiPort = portBase + PORT_OFFSETS.api_port;
+  const dbPort = portBase + PORT_OFFSETS.db_port;
+  const studioPort = portBase + PORT_OFFSETS.studio_port;
+  const inbucketPort = portBase + PORT_OFFSETS.inbucket_port;
+  const analyticsPort = portBase + PORT_OFFSETS.analytics_port;
+
+  console.log('\n┌────────────────────────────────────────────────────────┐');
+  console.log('│           Supabase Local Config Updated                │');
+  console.log('├────────────────────────────────────────────────────────┤');
+  console.log(`│  Project ID:    ${projectId.padEnd(38)}│`);
+  console.log(`│  Port Base:     ${String(portBase).padEnd(38)}│`);
+  console.log('├────────────────────────────────────────────────────────┤');
+  console.log('│  Service            URL                                │');
+  console.log('├────────────────────────────────────────────────────────┤');
+  console.log(`│  API:               http://localhost:${apiPort}`.padEnd(56) + '│');
+  console.log(`│  Database:          localhost:${dbPort}`.padEnd(56) + '│');
+  console.log(`│  Studio:            http://localhost:${studioPort}`.padEnd(56) + '│');
+  console.log(`│  Inbucket (Email):  http://localhost:${inbucketPort}`.padEnd(56) + '│');
+  console.log(`│  Analytics:         http://localhost:${analyticsPort}`.padEnd(56) + '│');
   if (generateNewJwt) {
-    console.log('├─────────────────────────────────────────────────────────────┤');
-    console.log('│  New JWT secret generated                                  │');
+    console.log('├────────────────────────────────────────────────────────┤');
+    console.log('│  ✓ New JWT secret generated                           │');
   }
-  console.log('└─────────────────────────────────────────────────────────────┘');
+  console.log('└────────────────────────────────────────────────────────┘');
   console.log('\nNext steps:');
-  console.log('  1. Run: supabase start');
-  console.log(`  2. Update .env.local with the new API URL (port ${portBase + PORT_OFFSETS.api_port})`);
+  console.log('  1. Run: supabase stop && supabase start');
+  console.log(`  2. Update .env.local with NEXT_PUBLIC_SUPABASE_URL=http://localhost:${apiPort}`);
   console.log('  3. The anon/service keys will be shown after supabase start\n');
 }
 
