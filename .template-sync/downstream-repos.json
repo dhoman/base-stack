@@ -23,7 +23,7 @@
       "repo": "stonks",
       "enabled": true,
       "baseBranch": "main",
-      "excludeRules": [],
+      "excludeRules": ["dockerfile"],
       "syncRuleOverrides": {},
       "_comment": "unusual whales etl thing"
     },
