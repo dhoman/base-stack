@@ -7,7 +7,7 @@
       "description": "Shadcn UI components",
       "source": "components/ui/",
       "destination": "components/ui/",
-      "strategy": "mirror"
+      "strategy": "merge"
     },
     {
       "id": "lib-supabase",
@@ -28,7 +28,7 @@
       "description": "Database migrations (additive only)",
       "source": "supabase/migrations/",
       "destination": "supabase/migrations/",
-      "strategy": "merge"
+      "strategy": "merge-add-only"
     },
     {
       "id": "supabase-config",
@@ -121,7 +121,8 @@
   "strategies": {
     "mirror": "Copy all files, overwriting destination (includes deletes)",
     "replace": "Replace single file entirely",
-    "merge": "Only add new files, never delete or overwrite existing",
+    "merge": "Add new files and update existing, never delete downstream-only files",
+    "merge-add-only": "Only add new files, never update or delete",
     "skip-if-modified": "Skip if destination file differs from source",
     "merge-env": "Add new env vars without removing existing ones"
   }

@@ -128,8 +128,8 @@ echo "$MANIFEST" | jq -c '.syncRules[]' | while read -r rule; do
             fi
             ;;
 
-        "merge")
-            # Only add new files, never delete or overwrite
+        "merge-add-only")
+            # Only add new files, never update or delete
             if [ -d "$SOURCE_PATH" ]; then
                 mkdir -p "$DEST_PATH"
 
@@ -145,12 +145,7 @@ echo "$MANIFEST" | jq -c '.syncRules[]' | while read -r rule; do
                                 cp "$INCLUDE_SRC" "$INCLUDE_DEST"
                                 echo "  Added (new): $include"
                             else
-                                # File exists - check if different
-                                if ! cmp -s "$INCLUDE_SRC" "$INCLUDE_DEST"; then
-                                    echo "  Skipped (exists, modified): $include"
-                                else
-                                    echo "  Skipped (exists, unchanged): $include"
-                                fi
+                                echo "  Skipped (exists): $include"
                             fi
                         else
                             echo "  WARNING: Include file not found: $INCLUDE_SRC"
@@ -179,13 +174,81 @@ echo "$MANIFEST" | jq -c '.syncRules[]' | while read -r rule; do
                     done
                 fi
             elif [ -f "$SOURCE_PATH" ]; then
-                # Single file merge
+                # Single file add-only
                 if [ ! -f "$DEST_PATH" ]; then
                     mkdir -p "$(dirname "$DEST_PATH")"
                     cp "$SOURCE_PATH" "$DEST_PATH"
                     echo "  Added (new): $DEST"
                 else
                     echo "  Skipped (exists): $DEST"
+                fi
+            else
+                echo "  WARNING: Source not found: $SOURCE_PATH"
+            fi
+            ;;
+
+        "merge")
+            # Add new files and update existing, but never delete downstream-only files
+            if [ -d "$SOURCE_PATH" ]; then
+                mkdir -p "$DEST_PATH"
+
+                # If includes specified, only process those
+                if [ -n "$INCLUDES" ]; then
+                    for include in $INCLUDES; do
+                        INCLUDE_SRC="$SOURCE_PATH/$include"
+                        INCLUDE_DEST="$DEST_PATH/$include"
+
+                        if [ -f "$INCLUDE_SRC" ]; then
+                            mkdir -p "$(dirname "$INCLUDE_DEST")"
+                            if [ ! -f "$INCLUDE_DEST" ]; then
+                                cp "$INCLUDE_SRC" "$INCLUDE_DEST"
+                                echo "  Added (new): $include"
+                            elif ! cmp -s "$INCLUDE_SRC" "$INCLUDE_DEST"; then
+                                cp "$INCLUDE_SRC" "$INCLUDE_DEST"
+                                echo "  Updated: $include"
+                            else
+                                echo "  Unchanged: $include"
+                            fi
+                        else
+                            echo "  WARNING: Include file not found: $INCLUDE_SRC"
+                        fi
+                    done
+                else
+                    # Process all files in directory
+                    find "$SOURCE_PATH" -type f | while read -r src_file; do
+                        rel_path="${src_file#$SOURCE_PATH/}"
+                        dest_file="$DEST_PATH/$rel_path"
+
+                        # Check global excludes
+                        full_rel_path="$SOURCE$rel_path"
+                        if is_globally_excluded "$full_rel_path"; then
+                            echo "  Skipped (globally excluded): $rel_path"
+                            continue
+                        fi
+
+                        mkdir -p "$(dirname "$dest_file")"
+                        if [ ! -f "$dest_file" ]; then
+                            cp "$src_file" "$dest_file"
+                            echo "  Added (new): $rel_path"
+                        elif ! cmp -s "$src_file" "$dest_file"; then
+                            cp "$src_file" "$dest_file"
+                            echo "  Updated: $rel_path"
+                        else
+                            echo "  Unchanged: $rel_path"
+                        fi
+                    done
+                fi
+            elif [ -f "$SOURCE_PATH" ]; then
+                # Single file sync
+                mkdir -p "$(dirname "$DEST_PATH")"
+                if [ ! -f "$DEST_PATH" ]; then
+                    cp "$SOURCE_PATH" "$DEST_PATH"
+                    echo "  Added (new): $DEST"
+                elif ! cmp -s "$SOURCE_PATH" "$DEST_PATH"; then
+                    cp "$SOURCE_PATH" "$DEST_PATH"
+                    echo "  Updated: $DEST"
+                else
+                    echo "  Unchanged: $DEST"
                 fi
             else
                 echo "  WARNING: Source not found: $SOURCE_PATH"

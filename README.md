@@ -153,7 +153,8 @@ This repository can automatically sync shared files (UI components, configs, scr
 |----------|----------|
 | `mirror` | Copy all files, overwriting destination (includes deletes) |
 | `replace` | Replace a single file entirely |
-| `merge` | Only add new files, never delete or overwrite existing |
+| `merge` | Add new files and update existing, never delete downstream-only files |
+| `merge-add-only` | Only add new files, never update or delete |
 | `skip-if-modified` | Skip if destination file differs from source |
 | `merge-env` | Add new env vars without removing existing ones |
 
