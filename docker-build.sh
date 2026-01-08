@@ -3,15 +3,27 @@
 # Default to local if no parameter provided
 ENV=${1:-local}
 
+# Determine project name (in order of preference):
+# 1. Explicit PROJECT_NAME env var
+# 2. Git remote repo name
+# 3. Current directory name (fallback)
+if [ -n "${PROJECT_NAME:-}" ]; then
+    PROJECT_NAME="$PROJECT_NAME"
+elif git remote get-url origin &>/dev/null; then
+    PROJECT_NAME=$(basename -s .git "$(git remote get-url origin)")
+else
+    PROJECT_NAME=$(basename "$(pwd)")
+fi
+
 # Determine which env file to use and image tag
 if [ "$ENV" = "prod" ] || [ "$ENV" = "production" ]; then
     ENV_FILE=".env.production"
-    IMAGE_TAG="base-stack-prod"
+    IMAGE_TAG="${PROJECT_NAME}-prod"
     echo "Building production Docker image..."
 else
     # For local builds, always use Docker-compatible settings
     ENV_FILE=".env.docker"
-    IMAGE_TAG="base-stack-docker"
+    IMAGE_TAG="${PROJECT_NAME}-docker"
     echo "Building Docker image for local testing..."
     
     # Auto-generate .env.docker if it doesn't exist

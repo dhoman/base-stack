@@ -134,3 +134,59 @@ Please file feedback and issues over on the [Supabase GitHub org](https://github
 - [Next.js Subscription Payments Starter](https://github.com/vercel/nextjs-subscription-payments)
 - [Cookie-based Auth and the Next.js 13 App Router (free course)](https://youtube.com/playlist?list=PL5S4mPUpp4OtMhpnp93EFSo42iQ40XjbF)
 - [Supabase Auth and the Next.js App Router](https://github.com/supabase/supabase/tree/master/examples/auth/nextjs)
+
+## Template Sync
+
+This repository can automatically sync shared files (UI components, configs, scripts) to downstream projects. The sync system lives in `.template-sync/`.
+
+### Files
+
+| File | Purpose |
+|------|---------|
+| `downstream-repos.json` | List of repositories to sync to. Add your repos here with `enabled: true`. |
+| `sync-manifest.json` | Defines what files/directories to sync and the sync strategy for each. |
+| `scripts/sync-to-repo.sh` | Shell script that performs the actual file synchronization. |
+
+### Sync Strategies
+
+| Strategy | Behavior |
+|----------|----------|
+| `mirror` | Copy all files, overwriting destination (includes deletes) |
+| `replace` | Replace a single file entirely |
+| `merge` | Only add new files, never delete or overwrite existing |
+| `skip-if-modified` | Skip if destination file differs from source |
+| `merge-env` | Add new env vars without removing existing ones |
+
+### Configuration
+
+1. **Add a downstream repo** - Edit `downstream-repos.json`:
+   ```json
+   {
+     "name": "my-project",
+     "owner": "your-username",
+     "repo": "my-project",
+     "enabled": true,
+     "baseBranch": "main",
+     "excludeRules": [],
+     "syncRuleOverrides": {}
+   }
+   ```
+
+2. **Exclude specific sync rules** - Add rule IDs to `excludeRules` array (e.g., `["dockerfile", "tailwind-config"]`)
+
+3. **Override a strategy** - Use `syncRuleOverrides` to change how a rule syncs for a specific repo:
+   ```json
+   "syncRuleOverrides": {
+     "middleware": { "strategy": "skip" }
+   }
+   ```
+
+### How It Works
+
+- **Automatic:** Pushes to `main` that modify synced paths trigger the workflow
+- **Manual:** Run via GitHub Actions with optional `target_repo`, `dry_run`, and `force_sync` inputs
+- **PRs:** Creates a pull request in each downstream repo for review
+
+### Requirements
+
+- A GitHub PAT stored as `TEMPLATE_SYNC_PAT` secret with repo access to downstream repositories
