@@ -111,6 +111,20 @@
       "source": ".env.example",
       "destination": ".env.example",
       "strategy": "merge-env"
+    },
+    {
+      "id": "workflow-deploy",
+      "description": "Deploy and migrate workflow (skip if modified - has project-specific secrets)",
+      "source": ".github/workflows/deploy.yml",
+      "destination": ".github/workflows/deploy.yml",
+      "strategy": "skip-if-modified"
+    },
+    {
+      "id": "workflow-claude-review",
+      "description": "Claude Code PR review workflow",
+      "source": ".github/workflows/claude-code-review.yml",
+      "destination": ".github/workflows/claude-code-review.yml",
+      "strategy": "replace"
     }
   ],
   "globalExcludes": [
