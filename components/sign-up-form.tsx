@@ -24,7 +24,8 @@ export function SignUpForm({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <SignUp 
+          <SignUp
+            routing="hash"
             appearance={{
               elements: {
                 formButtonPrimary: 'bg-slate-900 hover:bg-slate-800',

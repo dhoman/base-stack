@@ -6,7 +6,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "setup:project-id": "node scripts/setup-project-id.js",
+    "setup:supabase": "node scripts/setup-supabase.js",
     "pre-deploy": "npm run lint && npm run build"
   },
   "dependencies": {
