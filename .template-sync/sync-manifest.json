@@ -125,6 +125,62 @@
       "source": ".github/workflows/claude-code-review.yml",
       "destination": ".github/workflows/claude-code-review.yml",
       "strategy": "replace"
+    },
+    {
+      "id": "vitest-config",
+      "description": "Vitest test runner configuration",
+      "source": "vitest.config.ts",
+      "destination": "vitest.config.ts",
+      "strategy": "skip-if-modified"
+    },
+    {
+      "id": "test-setup",
+      "description": "Global test setup with jest-dom, MSW lifecycle, and Next.js mocks",
+      "source": "tests/setup.ts",
+      "destination": "tests/setup.ts",
+      "strategy": "skip-if-modified"
+    },
+    {
+      "id": "test-mocks-clerk",
+      "description": "Clerk authentication mocks - universal across all apps",
+      "source": "tests/mocks/clerk.ts",
+      "destination": "tests/mocks/clerk.ts",
+      "strategy": "replace"
+    },
+    {
+      "id": "test-mocks-supabase",
+      "description": "Supabase client mocks and data factories (customize factories for your schema)",
+      "source": "tests/mocks/supabase.ts",
+      "destination": "tests/mocks/supabase.ts",
+      "strategy": "skip-if-modified"
+    },
+    {
+      "id": "test-mocks-handlers",
+      "description": "MSW request handlers - example scaffold, replace with your own API mocks",
+      "source": "tests/mocks/handlers.ts",
+      "destination": "tests/mocks/handlers.ts",
+      "strategy": "skip-if-modified"
+    },
+    {
+      "id": "test-mocks-server",
+      "description": "MSW server setup",
+      "source": "tests/mocks/server.ts",
+      "destination": "tests/mocks/server.ts",
+      "strategy": "skip-if-modified"
+    },
+    {
+      "id": "lib-utils-tests",
+      "description": "Tests for shared utility functions (cn, hasEnvVars)",
+      "source": "lib/__tests__/utils.test.ts",
+      "destination": "lib/__tests__/utils.test.ts",
+      "strategy": "replace"
+    },
+    {
+      "id": "test-readme",
+      "description": "Testing setup documentation with dependency requirements",
+      "source": "tests/README.md",
+      "destination": "tests/README.md",
+      "strategy": "replace"
     }
   ],
   "globalExcludes": [

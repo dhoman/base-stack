@@ -17,6 +17,8 @@ on:
       - 'middleware.ts'
       - '.env.example'
       - '.template-sync/**'
+      - 'vitest.config.ts'
+      - 'tests/**'
   workflow_dispatch:
     inputs:
       target_repo:
