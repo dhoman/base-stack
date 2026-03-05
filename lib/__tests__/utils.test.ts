@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cn, hasEnvVars } from "../utils";
+import { cn } from "../utils";
 
 describe("cn utility function", () => {
   it("should merge class names", () => {
@@ -66,45 +66,47 @@ describe("hasEnvVars", () => {
   });
 
   it("should be truthy when both env vars are set", () => {
-    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon-key";
+    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = "pk_test_123";
+    process.env.CONVEX_URL = "https://example.convex.cloud";
 
     // Re-import to get updated value
     // Note: hasEnvVars is evaluated at module load time
     // so we test the concept rather than the actual module value
     const result =
-      process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY &&
+      (process.env.CONVEX_URL || process.env.NEXT_PUBLIC_CONVEX_URL);
     expect(result).toBeTruthy();
   });
 
-  it("should be falsy when NEXT_PUBLIC_SUPABASE_URL is missing", () => {
-    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon-key";
+  it("should be falsy when Clerk key is missing", () => {
+    delete process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+    process.env.CONVEX_URL = "https://example.convex.cloud";
 
     const result =
-      process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY &&
+      (process.env.CONVEX_URL || process.env.NEXT_PUBLIC_CONVEX_URL);
     expect(result).toBeFalsy();
   });
 
-  it("should be falsy when NEXT_PUBLIC_SUPABASE_ANON_KEY is missing", () => {
-    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
-    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  it("should be falsy when Convex URL is missing", () => {
+    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = "pk_test_123";
+    delete process.env.CONVEX_URL;
+    delete process.env.NEXT_PUBLIC_CONVEX_URL;
 
     const result =
-      process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY &&
+      (process.env.CONVEX_URL || process.env.NEXT_PUBLIC_CONVEX_URL);
     expect(result).toBeFalsy();
   });
 
   it("should be falsy when both env vars are missing", () => {
-    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
-    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    delete process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+    delete process.env.CONVEX_URL;
+    delete process.env.NEXT_PUBLIC_CONVEX_URL;
 
     const result =
-      process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY &&
+      (process.env.CONVEX_URL || process.env.NEXT_PUBLIC_CONVEX_URL);
     expect(result).toBeFalsy();
   });
 });

@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   trailingSlash: false,
   // Skip page data collection during build
   experimental: {
-    dynamicIO: false,
+    cacheComponents: false,
   },
 };
 

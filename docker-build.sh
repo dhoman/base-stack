@@ -56,8 +56,7 @@ export $(cat "$ENV_FILE" | grep -v '#' | awk '/=/ {print $1}')
 # Build Docker image with environment variables
 docker build \
   --build-arg NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}" \
-  --build-arg NEXT_PUBLIC_SUPABASE_URL="${NEXT_PUBLIC_SUPABASE_URL}" \
-  --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="${NEXT_PUBLIC_SUPABASE_ANON_KEY}" \
+  --build-arg NEXT_PUBLIC_CONVEX_URL="${NEXT_PUBLIC_CONVEX_URL}" \
   --build-arg SKIP_ENV_VALIDATION=1 \
   -t "$IMAGE_TAG" \
   .
@@ -68,13 +67,11 @@ if [ $? -eq 0 ]; then
     echo "Run with runtime environment variables:"
     echo "docker run -p 3000:3000 \\"
     echo "  -e CLERK_SECRET_KEY=\"\${CLERK_SECRET_KEY}\" \\"
-    echo "  -e SUPABASE_SERVICE_ROLE_KEY=\"\${SUPABASE_SERVICE_ROLE_KEY}\" \\"
+    echo "  -e CONVEX_URL=\"\${CONVEX_URL}\" \\"
     echo "  -e ANTHROPIC_API_KEY=\"\${ANTHROPIC_API_KEY}\" \\"
     echo "  -e PERPLEXITY_API_KEY=\"\${PERPLEXITY_API_KEY}\" \\"
     echo "  -e OPENAI_API_KEY=\"\${OPENAI_API_KEY}\" \\"
     echo "  -e GOOGLE_API_KEY=\"\${GOOGLE_API_KEY}\" \\"
-    echo "  -e SUPABASE_PROJECT_REF=\"\${SUPABASE_PROJECT_REF}\" \\"
-    echo "  -e SUPABASE_DB_PASSWORD=\"\${SUPABASE_DB_PASSWORD}\" \\"
     echo "  $IMAGE_TAG"
     echo ""
     echo "Or run: docker run --env-file $ENV_FILE -p 3000:3000 $IMAGE_TAG"

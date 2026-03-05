@@ -1,32 +1,25 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
-import { createClientWithToken } from "@/lib/supabase/client-with-token";
 import { createTodoService } from "@/lib/todo-service-server";
 
 export async function POST(
   request: Request,
-  { params }: { params: Promise<{ itemId: string }> }
+  { params }: { params: Promise<{ itemId: string }> },
 ) {
   try {
-    const { userId, getToken } = await auth();
+    const { userId } = await auth();
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const token = await getToken({ template: "supabase" });
-    if (!token) {
-      return NextResponse.json({ error: "Failed to get auth token" }, { status: 401 });
-    }
-
-    const supabase = createClientWithToken(token);
-    const todoService = createTodoService(supabase);
+    const todoService = createTodoService(userId);
     const { itemId } = await params;
     const { direction } = await request.json();
 
-    if (!['up', 'down'].includes(direction)) {
+    if (direction !== "up" && direction !== "down") {
       return NextResponse.json(
         { error: "Direction must be 'up' or 'down'" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -35,9 +28,6 @@ export async function POST(
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Item reorder error:", error);
-    return NextResponse.json(
-      { error: "Failed to reorder item" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to reorder item" }, { status: 500 });
   }
 }
