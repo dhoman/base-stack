@@ -40,3 +40,4 @@ npm run setup:convex
 ## Production
 
 Use [DEPLOYMENT.md](./DEPLOYMENT.md) for Docker/Coolify deployment steps.
+
