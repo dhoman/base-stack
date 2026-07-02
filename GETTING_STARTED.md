@@ -31,6 +31,12 @@ In a second terminal:
 npm run setup:convex
 ```
 
+Use this instead if you want a local Convex deployment:
+
+```bash
+npm run convex:local
+```
+
 ## 5. Open app
 
 - Home: `http://localhost:3000`
