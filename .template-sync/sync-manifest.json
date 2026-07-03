@@ -10,13 +10,6 @@
       "strategy": "merge"
     },
     {
-      "id": "lib-supabase",
-      "description": "Supabase client configuration",
-      "source": "lib/supabase/",
-      "destination": "lib/supabase/",
-      "strategy": "merge"
-    },
-    {
       "id": "lib-utils",
       "description": "Utility functions",
       "source": "lib/utils.ts",
@@ -24,17 +17,31 @@
       "strategy": "replace"
     },
     {
-      "id": "supabase-migrations",
-      "description": "Database migrations (additive only)",
-      "source": "supabase/migrations/",
-      "destination": "supabase/migrations/",
-      "strategy": "merge-add-only"
+      "id": "convex-auth-config",
+      "description": "Convex + Clerk auth config (trusts the `convex` JWT template)",
+      "source": "convex/auth.config.ts",
+      "destination": "convex/auth.config.ts",
+      "strategy": "replace"
     },
     {
-      "id": "supabase-config",
-      "description": "Supabase config (skip if modified - has unique project_id)",
-      "source": "supabase/config.toml",
-      "destination": "supabase/config.toml",
+      "id": "convex-client-provider",
+      "description": "Reactive Convex client provider wired to Clerk (ConvexProviderWithClerk)",
+      "source": "components/convex-client-provider.tsx",
+      "destination": "components/convex-client-provider.tsx",
+      "strategy": "replace"
+    },
+    {
+      "id": "convex-http",
+      "description": "Clerk webhook -> Convex HTTP router scaffold (customize per app)",
+      "source": "convex/http.ts",
+      "destination": "convex/http.ts",
+      "strategy": "skip-if-modified"
+    },
+    {
+      "id": "convex-users",
+      "description": "Clerk user-sync internal mutations (customize per app schema)",
+      "source": "convex/users.ts",
+      "destination": "convex/users.ts",
       "strategy": "skip-if-modified"
     },
     {
@@ -42,13 +49,6 @@
       "description": "Main Dockerfile",
       "source": "Dockerfile",
       "destination": "Dockerfile",
-      "strategy": "replace"
-    },
-    {
-      "id": "dockerfile-migrate",
-      "description": "Migration Dockerfile",
-      "source": "Dockerfile.migrate",
-      "destination": "Dockerfile.migrate",
       "strategy": "replace"
     },
     {
@@ -72,8 +72,6 @@
       "destination": "scripts/",
       "strategy": "merge",
       "include": [
-        "migrate.sh",
-        "setup-supabase.js",
         "dev.sh"
       ]
     },
@@ -114,7 +112,7 @@
     },
     {
       "id": "workflow-deploy",
-      "description": "Deploy and migrate workflow (skip if modified - has project-specific secrets)",
+      "description": "Deploy Convex workflow (skip if modified - has project-specific secrets)",
       "source": ".github/workflows/deploy.yml",
       "destination": ".github/workflows/deploy.yml",
       "strategy": "skip-if-modified"
@@ -135,7 +133,7 @@
     },
     {
       "id": "test-setup",
-      "description": "Global test setup with jest-dom, MSW lifecycle, and Next.js mocks",
+      "description": "Global test setup with jest-dom and Next.js/Clerk mocks",
       "source": "tests/setup.ts",
       "destination": "tests/setup.ts",
       "strategy": "skip-if-modified"
@@ -146,27 +144,6 @@
       "source": "tests/mocks/clerk.ts",
       "destination": "tests/mocks/clerk.ts",
       "strategy": "replace"
-    },
-    {
-      "id": "test-mocks-supabase",
-      "description": "Supabase client mocks and data factories (customize factories for your schema)",
-      "source": "tests/mocks/supabase.ts",
-      "destination": "tests/mocks/supabase.ts",
-      "strategy": "skip-if-modified"
-    },
-    {
-      "id": "test-mocks-handlers",
-      "description": "MSW request handlers - example scaffold, replace with your own API mocks",
-      "source": "tests/mocks/handlers.ts",
-      "destination": "tests/mocks/handlers.ts",
-      "strategy": "skip-if-modified"
-    },
-    {
-      "id": "test-mocks-server",
-      "description": "MSW server setup",
-      "source": "tests/mocks/server.ts",
-      "destination": "tests/mocks/server.ts",
-      "strategy": "skip-if-modified"
     },
     {
       "id": "lib-utils-tests",
@@ -184,8 +161,11 @@
     }
   ],
   "globalExcludes": [
-    "lib/todo-service.ts",
-    "lib/todo-service-server.ts",
+    "convex/_generated/",
+    "convex/todos.ts",
+    "convex/schema.ts",
+    "convex/migrations.ts",
+    "components/todo-app.tsx",
     "lib/types.ts"
   ],
   "strategies": {

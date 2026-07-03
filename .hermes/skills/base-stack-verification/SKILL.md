@@ -23,11 +23,11 @@ Scale verification to the change. Prefer the smallest targeted check first, then
 - Stack: Next.js App Router, React 19, TypeScript strict mode, Tailwind, shadcn/ui, Clerk auth, Convex backend/data layer, Vitest/jsdom tests, Docker/Coolify-friendly production image.
 - Package manager: npm. `package-lock.json` is present, so use `npm ci` for clean installs and CI-like verification.
 - App code lives in `app/`, UI in `components/`, shared/server utilities in `lib/`, Convex functions/schema in `convex/`.
-- Clerk is real: `@clerk/nextjs` is installed, `app/layout.tsx` wraps with `ClerkProvider` when `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is set, `middleware.ts` protects route groups, and API routes use `auth()`.
-- Convex is real: `convex/schema.ts` defines `profiles`, `demo_todo_lists`, `demo_todo_items`, and `app_migrations`; `convex/todos.ts` contains query/mutation handlers; `lib/convex/client.ts` uses `CONVEX_URL` or `NEXT_PUBLIC_CONVEX_URL`.
-- Tests are configured by `vitest.config.ts`, `tests/setup.ts`, MSW handlers, and Clerk mocks. Test files live under `**/__tests__/**/*.{test,spec}.{ts,tsx}`.
-- Deployment files are present: `Dockerfile`, `docker-compose.prod.yml`, `docker-build.sh`, and `DEPLOYMENT.md`. The production Dockerfile validates build args for `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `NEXT_PUBLIC_CONVEX_URL`, and `SKIP_ENV_VALIDATION`.
-- There are Supabase remnants: `.env.example`, some tutorial/UI files, `Dockerfile.migrate`, `scripts/setup-supabase.js`, and `.github/workflows/deploy.yml` still reference Supabase. Treat these as migration leftovers unless the user asks to work on them.
+- Clerk is real: `@clerk/nextjs` is installed, `app/layout.tsx` wraps with `ClerkProvider` (and `ConvexClientProvider`) when `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is set, `middleware.ts` protects route groups, and server components use `auth()`.
+- Convex is reactive: the browser subscribes directly via `useQuery`/`useMutation` (`components/convex-client-provider.tsx` → `ConvexProviderWithClerk`). `convex/schema.ts` defines `profiles`, `demo_todo_lists`, `demo_todo_items`, `app_migrations`; `convex/todos.ts` handlers derive the user from `ctx.auth.getUserIdentity()` (no `userId` args); `convex/auth.config.ts` trusts the Clerk `convex` JWT template via `CLERK_JWT_ISSUER_DOMAIN`. There is no REST/API-route data layer.
+- Tests are configured by `vitest.config.ts`, `tests/setup.ts`, and Clerk mocks (`tests/mocks/clerk.ts`). Component tests mock `convex/react`. Test files live under `**/__tests__/**/*.{test,spec}.{ts,tsx}`.
+- Deployment files are present: `Dockerfile`, `docker-compose.prod.yml`, `docker-build.sh`, `DEPLOYMENT.md`, and the canonical `SETUP.md`. Convex functions deploy via `.github/workflows/deploy.yml` (`npx convex deploy`); the app deploys via Coolify. The production Dockerfile validates build args for `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `NEXT_PUBLIC_CONVEX_URL`, and `SKIP_ENV_VALIDATION`.
+- The Supabase→Convex migration is complete: the Supabase clients, migrations, tutorial UI, `Dockerfile.migrate`, and Supabase workflow have been removed. Only historical planning docs under `.taskmaster/` still mention Supabase.
 
 ## Quick Reference
 
@@ -85,8 +85,8 @@ Scale verification to the change. Prefer the smallest targeted check first, then
 1. Read `DEPLOYMENT.md`, `Dockerfile`, `docker-compose.prod.yml`, and `docker-build.sh` before editing.
 2. Run `npm run pre-deploy` for app-level deploy readiness.
 3. For Dockerfile/build arg changes, run `./docker-build.sh` if local Docker verification is needed and env files are available.
-4. For production settings, verify `.env.production` contains Clerk and Convex values used by `docker-compose.prod.yml`: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CONVEX_URL`, `CONVEX_URL`.
-5. Treat `.github/workflows/deploy.yml` and `Dockerfile.migrate` as stale Supabase deployment guardrails unless the task is explicitly about cleaning them up.
+4. For production settings, verify the app's few required vars: build-time `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `NEXT_PUBLIC_CONVEX_URL`, `SKIP_ENV_VALIDATION`; runtime `CLERK_SECRET_KEY`. On Coolify these are set in the UI (Build Variables + Environment Variables), not a committed `.env.production`. Convex-side vars (`CLERK_JWT_ISSUER_DOMAIN`, `CLERK_WEBHOOK_SECRET`) live on the Convex deployment. See `SETUP.md`.
+5. `.github/workflows/deploy.yml` deploys Convex functions (`npx convex deploy`) using the `CONVEX_DEPLOY_KEY` secret; the app itself deploys via Coolify.
 
 ## Failure Loop
 
@@ -102,8 +102,8 @@ Existing useful guardrails:
 
 - Strict TypeScript in `tsconfig.json`.
 - Next ESLint config in `eslint.config.mjs`.
-- Vitest with jsdom, React Testing Library, jest-dom, MSW, and Clerk mocks.
-- Tests for todo service, todo app interactions, utility env checks, and todo API routes.
+- Vitest with jsdom, React Testing Library, jest-dom, and Clerk mocks (component tests mock `convex/react`).
+- Tests for the todo app (mocked Convex hooks) and utility env checks.
 - `npm run pre-deploy` combines lint and build.
 - Convex migration helpers track executed data migrations in `app_migrations`.
 - Docker build validates required public Clerk and Convex build-time env vars.
@@ -113,8 +113,6 @@ Missing lightweight guardrails worth adding later:
 
 - Add `"typecheck": "tsc --noEmit"` and include it in `pre-deploy`.
 - Add a CI workflow that runs `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test:run`, and `npm run build` on pull requests.
-- Update `.env.example` to include required Clerk + Convex variables and remove stale Supabase defaults if Supabase is no longer supported.
-- Replace or remove stale Supabase deployment workflow and `Dockerfile.migrate`.
 - Add Convex-focused tests or a documented local smoke test for `convex/todos.ts` ownership and ordering behavior.
 - Add a browser smoke test for protected route redirect/sign-in and the todo create/toggle/reorder flow.
 
@@ -122,8 +120,7 @@ Missing lightweight guardrails worth adding later:
 
 - Do not invent scripts. There is no `npm run typecheck` yet.
 - `npm run lint` maps to `next lint`; if Next reports that this command is unavailable, record that repo-script failure and recommend updating the lint script.
-- `.env.example` currently lacks Convex variables even though README and deployment docs require them.
-- Several files still reference Supabase even though active server clients throw "This app now uses Convex." Verify whether a change is touching active app behavior or stale template/tutorial material.
+- Convex auth requires the Clerk `convex` JWT template and `CLERK_JWT_ISSUER_DOMAIN` set on the deployment; without them `ctx.auth.getUserIdentity()` is null and queries return unauthenticated. This is environment setup, not a code bug.
 - Convex commands can require authentication, network access, and a selected deployment. Always identify the deployment before running migrations.
 - `npm run setup:convex` and `npm run convex:local` are watchers; stop them after verifying codegen/push status.
 
