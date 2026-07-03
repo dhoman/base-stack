@@ -63,3 +63,5 @@ node_modules/
 # Task files
 tasks.json
 tasks/ 
+# Local Hermes agent tooling (not shared)
+.hermes/
