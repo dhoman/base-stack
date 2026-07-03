@@ -56,7 +56,7 @@ export default function PrivacyPolicyPage() {
           <h2>4. Information Sharing and Disclosure</h2>
           <p>We do not sell, trade, or rent your personal information. We may share your information only in these circumstances:</p>
           <ul>
-            <li><strong>Service Providers:</strong> With trusted third-party services that help us operate our application (Supabase for database, Clerk for authentication)</li>
+            <li><strong>Service Providers:</strong> With trusted third-party services that help us operate our application (Convex for database and backend, Clerk for authentication)</li>
             <li><strong>Legal Requirements:</strong> When required by law, court order, or government regulation</li>
             <li><strong>Business Transfers:</strong> In connection with a merger, acquisition, or sale of assets</li>
             <li><strong>Safety and Security:</strong> To protect the rights, property, or safety of our users or others</li>
@@ -100,7 +100,7 @@ export default function PrivacyPolicyPage() {
           </p>
           <ul>
             <li><strong>Clerk:</strong> For authentication and user management</li>
-            <li><strong>Supabase:</strong> For database and backend services</li>
+            <li><strong>Convex:</strong> For database and backend services</li>
             <li><strong>Social Media Platforms:</strong> For social login features</li>
           </ul>
           <p>

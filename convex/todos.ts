@@ -1,18 +1,32 @@
-import { mutationGeneric, queryGeneric } from "convex/server";
+import { query, mutation } from "./_generated/server";
+import { QueryCtx, MutationCtx } from "./_generated/server";
+import { Doc, Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 
-const query = queryGeneric;
-const mutation = mutationGeneric;
-
-function normalizeDoc<T extends { _id: string; _creationTime: number }>(doc: T) {
+function normalizeDoc<T extends { _id: unknown; _creationTime: number }>(
+  doc: T,
+): Omit<T, "_id" | "_creationTime"> & { id: T["_id"] } {
   const { _id, _creationTime, ...rest } = doc;
   return {
     id: _id,
     ...rest,
-  };
+  } as Omit<T, "_id" | "_creationTime"> & { id: T["_id"] };
 }
 
-async function requireListOwner(ctx: any, listId: any, userId: string) {
+/** Returns the Clerk user id (subject) for the authenticated caller, or throws. */
+async function requireUserId(ctx: QueryCtx | MutationCtx): Promise<string> {
+  const identity = await ctx.auth.getUserIdentity();
+  if (!identity) {
+    throw new Error("Not authenticated");
+  }
+  return identity.subject;
+}
+
+async function requireListOwner(
+  ctx: QueryCtx | MutationCtx,
+  listId: Id<"demo_todo_lists">,
+  userId: string,
+): Promise<Doc<"demo_todo_lists">> {
   const list = await ctx.db.get(listId);
   if (!list || list.owner_id !== userId) {
     throw new Error("List not found or access denied");
@@ -20,7 +34,11 @@ async function requireListOwner(ctx: any, listId: any, userId: string) {
   return list;
 }
 
-async function requireItemAndListOwner(ctx: any, itemId: any, userId: string) {
+async function requireItemAndListOwner(
+  ctx: QueryCtx | MutationCtx,
+  itemId: Id<"demo_todo_items">,
+  userId: string,
+): Promise<Doc<"demo_todo_items">> {
   const item = await ctx.db.get(itemId);
   if (!item) {
     throw new Error("Item not found");
@@ -31,61 +49,27 @@ async function requireItemAndListOwner(ctx: any, itemId: any, userId: string) {
 }
 
 export const getProfile = query({
-  args: {
-    userId: v.string(),
-  },
-  handler: async (ctx, args) => {
+  args: {},
+  handler: async (ctx) => {
+    const userId = await requireUserId(ctx);
+
     const profile = await ctx.db
       .query("profiles")
-      .withIndex("by_clerk_user_id", (q: any) => q.eq("clerk_user_id", args.userId))
+      .withIndex("by_clerk_user_id", (q) => q.eq("clerk_user_id", userId))
       .first();
 
     return profile ? normalizeDoc(profile) : null;
   },
 });
 
-export const ensureProfile = mutation({
-  args: {
-    userId: v.string(),
-    email: v.string(),
-    name: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const existing = await ctx.db
-      .query("profiles")
-      .withIndex("by_clerk_user_id", (q: any) => q.eq("clerk_user_id", args.userId))
-      .first();
-
-    if (existing) {
-      return normalizeDoc(existing);
-    }
-
-    const now = new Date().toISOString();
-    const profileId = await ctx.db.insert("profiles", {
-      clerk_user_id: args.userId,
-      email: args.email,
-      name: args.name ?? null,
-      created_at: now,
-      updated_at: now,
-    });
-
-    const created = await ctx.db.get(profileId);
-    if (!created) {
-      throw new Error("Failed to create profile");
-    }
-
-    return normalizeDoc(created);
-  },
-});
-
 export const getTodoLists = query({
-  args: {
-    userId: v.string(),
-  },
-  handler: async (ctx, args) => {
+  args: {},
+  handler: async (ctx) => {
+    const userId = await requireUserId(ctx);
+
     const lists = await ctx.db
       .query("demo_todo_lists")
-      .withIndex("by_owner_created", (q: any) => q.eq("owner_id", args.userId))
+      .withIndex("by_owner_created", (q) => q.eq("owner_id", userId))
       .order("desc")
       .collect();
 
@@ -95,16 +79,17 @@ export const getTodoLists = query({
 
 export const createTodoList = mutation({
   args: {
-    userId: v.string(),
     title: v.string(),
     description: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+
     const now = new Date().toISOString();
     const listId = await ctx.db.insert("demo_todo_lists", {
       title: args.title,
       description: args.description ?? null,
-      owner_id: args.userId,
+      owner_id: userId,
       created_at: now,
       updated_at: now,
     });
@@ -120,15 +105,15 @@ export const createTodoList = mutation({
 
 export const deleteTodoList = mutation({
   args: {
-    userId: v.string(),
     listId: v.id("demo_todo_lists"),
   },
   handler: async (ctx, args) => {
-    await requireListOwner(ctx, args.listId, args.userId);
+    const userId = await requireUserId(ctx);
+    await requireListOwner(ctx, args.listId, userId);
 
     const items = await ctx.db
       .query("demo_todo_items")
-      .withIndex("by_list", (q: any) => q.eq("list_id", args.listId))
+      .withIndex("by_list", (q) => q.eq("list_id", args.listId))
       .collect();
 
     for (const item of items) {
@@ -142,15 +127,15 @@ export const deleteTodoList = mutation({
 
 export const getTodoItems = query({
   args: {
-    userId: v.string(),
     listId: v.id("demo_todo_lists"),
   },
   handler: async (ctx, args) => {
-    await requireListOwner(ctx, args.listId, args.userId);
+    const userId = await requireUserId(ctx);
+    await requireListOwner(ctx, args.listId, userId);
 
     const items = await ctx.db
       .query("demo_todo_items")
-      .withIndex("by_list_sort", (q: any) => q.eq("list_id", args.listId))
+      .withIndex("by_list_sort", (q) => q.eq("list_id", args.listId))
       .collect();
 
     return items.map(normalizeDoc);
@@ -159,23 +144,23 @@ export const getTodoItems = query({
 
 export const createTodoItem = mutation({
   args: {
-    userId: v.string(),
     listId: v.id("demo_todo_lists"),
     title: v.string(),
     description: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    await requireListOwner(ctx, args.listId, args.userId);
+    const userId = await requireUserId(ctx);
+    await requireListOwner(ctx, args.listId, userId);
 
     const existingItems = await ctx.db
       .query("demo_todo_items")
-      .withIndex("by_list_sort", (q: any) => q.eq("list_id", args.listId))
+      .withIndex("by_list_sort", (q) => q.eq("list_id", args.listId))
       .collect();
 
     const nextSortOrder =
       existingItems.length === 0
         ? 0
-        : Math.max(...existingItems.map((item: any) => item.sort_order)) + 1;
+        : Math.max(...existingItems.map((item) => item.sort_order)) + 1;
 
     const now = new Date().toISOString();
     const itemId = await ctx.db.insert("demo_todo_items", {
@@ -200,14 +185,14 @@ export const createTodoItem = mutation({
 
 export const updateTodoItem = mutation({
   args: {
-    userId: v.string(),
     itemId: v.id("demo_todo_items"),
     title: v.optional(v.string()),
     description: v.optional(v.union(v.string(), v.null())),
     completed: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const item = await requireItemAndListOwner(ctx, args.itemId, args.userId);
+    const userId = await requireUserId(ctx);
+    const item = await requireItemAndListOwner(ctx, args.itemId, userId);
 
     const patch: {
       title?: string;
@@ -245,11 +230,11 @@ export const updateTodoItem = mutation({
 
 export const deleteTodoItem = mutation({
   args: {
-    userId: v.string(),
     itemId: v.id("demo_todo_items"),
   },
   handler: async (ctx, args) => {
-    const item = await requireItemAndListOwner(ctx, args.itemId, args.userId);
+    const userId = await requireUserId(ctx);
+    const item = await requireItemAndListOwner(ctx, args.itemId, userId);
     await ctx.db.delete(item._id);
     return null;
   },
@@ -257,23 +242,23 @@ export const deleteTodoItem = mutation({
 
 export const reorderTodoItem = mutation({
   args: {
-    userId: v.string(),
     itemId: v.id("demo_todo_items"),
     direction: v.union(v.literal("up"), v.literal("down")),
   },
   handler: async (ctx, args) => {
-    const item = await requireItemAndListOwner(ctx, args.itemId, args.userId);
+    const userId = await requireUserId(ctx);
+    const item = await requireItemAndListOwner(ctx, args.itemId, userId);
 
     const items = await ctx.db
       .query("demo_todo_items")
-      .withIndex("by_list_sort", (q: any) => q.eq("list_id", item.list_id))
+      .withIndex("by_list_sort", (q) => q.eq("list_id", item.list_id))
       .collect();
 
     if (items.length < 2) {
       return null;
     }
 
-    const currentIndex = items.findIndex((i: any) => i._id === item._id);
+    const currentIndex = items.findIndex((i) => i._id === item._id);
     if (currentIndex === -1) {
       return null;
     }

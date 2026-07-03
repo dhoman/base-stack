@@ -8,6 +8,10 @@ Template repo for bootstrapping new apps with:
 - Tailwind + shadcn/ui
 - Docker/Coolify-friendly deployment
 
+> **📖 Full setup — [SETUP.md](./SETUP.md)** is the canonical guide covering every
+> Clerk + Convex step for both development and Coolify production. The quick start
+> below gets you running locally.
+
 ## Local setup
 
 1. Install dependencies:
@@ -21,27 +25,24 @@ npm install
 ```bash
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
 CLERK_SECRET_KEY=
-NEXT_PUBLIC_CONVEX_URL=
-CONVEX_URL=
+CLERK_DOMAIN=your-subdomain.clerk.accounts.dev
+CONVEX_DEPLOYMENT=dev:your-deployment
+NEXT_PUBLIC_CONVEX_URL=https://your-deployment.convex.cloud
 ```
 
-3. Start the app:
+3. Complete the one-time Clerk ⇆ Convex auth setup (JWT template + issuer domain,
+   and optionally the user-sync webhook). See [GETTING_STARTED.md](./GETTING_STARTED.md).
+
+4. Start Next.js **and** the Convex dev watcher together:
 
 ```bash
-npm run dev
+npm run dev:all
 ```
 
-4. Start Convex cloud dev backend/codegen:
-
-```bash
-npm run setup:convex
-```
-
-Or run Convex against a local deployment:
-
-```bash
-npm run convex:local
-```
+The browser subscribes to Convex directly (reactive `useQuery`/`useMutation`), so
+data changes push live to every connected client. Prefer separate terminals? Run
+`npm run dev` and `npm run setup:convex` (or `npm run convex:local` for a local
+deployment) instead.
 
 ## Convex commands
 
