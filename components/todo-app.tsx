@@ -1,104 +1,72 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { useUser } from "@clerk/nextjs";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { TodoList, TodoItem } from "@/lib/types";
-import { todoService } from "@/lib/todo-service";
 import { Plus, Trash2, List, ChevronUp, ChevronDown } from "lucide-react";
 
+type ListId = Id<"demo_todo_lists">;
+type ItemId = Id<"demo_todo_items">;
+
 export function TodoApp() {
-  const { user, isSignedIn } = useUser();
-  const [lists, setLists] = useState<TodoList[]>([]);
-  const [selectedList, setSelectedList] = useState<TodoList | null>(null);
-  const [items, setItems] = useState<TodoItem[]>([]);
+  const { isSignedIn } = useUser();
+
+  const [selectedListId, setSelectedListId] = useState<ListId | null>(null);
   const [newListTitle, setNewListTitle] = useState("");
   const [newItemTitle, setNewItemTitle] = useState("");
-  const [loading, setLoading] = useState(true);
   const [deleteConfirm, setDeleteConfirm] = useState<{
-    type: 'list' | 'item';
-    id: string;
+    type: "list" | "item";
+    id: ListId | ItemId;
     title: string;
   } | null>(null);
 
-  const loadLists = useCallback(async () => {
-    try {
-      const data = await todoService.getTodoLists();
-      setLists(data);
-      
-      // Auto-select first list if none selected
-      if (data.length > 0 && !selectedList) {
-        setSelectedList(data[0]);
-      }
-    } catch (error) {
-      console.error("Error loading lists:", error);
-    }
-  }, [selectedList]);
+  // Reactive subscriptions — these re-render automatically on any change,
+  // including edits from other tabs, devices, or the Clerk webhook.
+  const lists = useQuery(api.todos.getTodoLists, isSignedIn ? {} : "skip");
 
-  const initializeUser = useCallback(async () => {
-    try {
-      // Ensure user profile exists
-      await todoService.ensureProfile(
-        user!.emailAddresses[0]?.emailAddress || "",
-        user!.firstName || undefined
-      );
-      
-      await loadLists();
-    } catch (error) {
-      console.error("Error initializing user:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, [user, loadLists]);
+  // Auto-select the first list once lists load and nothing is selected.
+  const effectiveSelectedId =
+    selectedListId ?? (lists && lists.length > 0 ? lists[0].id : null);
+  const selectedList =
+    lists?.find((list) => list.id === effectiveSelectedId) ?? null;
 
-  useEffect(() => {
-    if (isSignedIn && user) {
-      initializeUser();
-    }
-  }, [isSignedIn, user, initializeUser]);
+  const items = useQuery(
+    api.todos.getTodoItems,
+    selectedList ? { listId: selectedList.id } : "skip",
+  );
 
-  useEffect(() => {
-    if (selectedList) {
-      loadItems(selectedList.id);
-    }
-  }, [selectedList]);
-
-  const loadItems = async (listId: string) => {
-    try {
-      const data = await todoService.getTodoItems(listId);
-      setItems(data);
-    } catch (error) {
-      console.error("Error loading items:", error);
-    }
-  };
+  const createTodoList = useMutation(api.todos.createTodoList);
+  const deleteTodoList = useMutation(api.todos.deleteTodoList);
+  const createTodoItem = useMutation(api.todos.createTodoItem);
+  const updateTodoItem = useMutation(api.todos.updateTodoItem);
+  const deleteTodoItem = useMutation(api.todos.deleteTodoItem);
+  const reorderTodoItem = useMutation(api.todos.reorderTodoItem);
 
   const createList = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newListTitle.trim()) return;
 
     try {
-      const newList = await todoService.createTodoList(newListTitle.trim());
-      setLists(prev => [newList, ...prev]);
-      setSelectedList(newList);
+      const newList = await createTodoList({ title: newListTitle.trim() });
+      setSelectedListId(newList.id);
       setNewListTitle("");
     } catch (error) {
       console.error("Error creating list:", error);
     }
   };
 
-  const deleteList = async (listId: string) => {
+  const deleteList = async (listId: ListId) => {
     try {
-      await todoService.deleteTodoList(listId);
-      setLists(prev => prev.filter(list => list.id !== listId));
-      
-      if (selectedList?.id === listId) {
-        const remainingLists = lists.filter(list => list.id !== listId);
-        setSelectedList(remainingLists.length > 0 ? remainingLists[0] : null);
-        setItems([]);
+      await deleteTodoList({ listId });
+      if (effectiveSelectedId === listId) {
+        setSelectedListId(null);
       }
       setDeleteConfirm(null);
     } catch (error) {
@@ -111,56 +79,54 @@ export function TodoApp() {
     if (!newItemTitle.trim() || !selectedList) return;
 
     try {
-      const newItem = await todoService.createTodoItem(selectedList.id, newItemTitle.trim());
-      setItems(prev => [...prev, newItem]);
+      await createTodoItem({
+        listId: selectedList.id,
+        title: newItemTitle.trim(),
+      });
       setNewItemTitle("");
     } catch (error) {
       console.error("Error creating item:", error);
     }
   };
 
-  const toggleItem = async (item: TodoItem) => {
+  const toggleItem = async (item: { id: ItemId; completed: boolean }) => {
     try {
-      const updated = await todoService.updateTodoItem(item.id, {
-        completed: !item.completed
-      });
-      setItems(prev => prev.map(i => i.id === item.id ? updated : i));
+      await updateTodoItem({ itemId: item.id, completed: !item.completed });
     } catch (error) {
       console.error("Error updating item:", error);
     }
   };
 
-  const deleteItem = async (itemId: string) => {
+  const deleteItem = async (itemId: ItemId) => {
     try {
-      await todoService.deleteTodoItem(itemId);
-      setItems(prev => prev.filter(item => item.id !== itemId));
+      await deleteTodoItem({ itemId });
       setDeleteConfirm(null);
     } catch (error) {
       console.error("Error deleting item:", error);
     }
   };
 
-  const handleDeleteClick = (type: 'list' | 'item', id: string, title: string) => {
+  const handleDeleteClick = (
+    type: "list" | "item",
+    id: ListId | ItemId,
+    title: string,
+  ) => {
     setDeleteConfirm({ type, id, title });
   };
 
   const confirmDelete = () => {
     if (!deleteConfirm) return;
-    
-    if (deleteConfirm.type === 'list') {
-      deleteList(deleteConfirm.id);
+
+    if (deleteConfirm.type === "list") {
+      deleteList(deleteConfirm.id as ListId);
     } else {
-      deleteItem(deleteConfirm.id);
+      deleteItem(deleteConfirm.id as ItemId);
     }
   };
 
-  const reorderItem = async (itemId: string, direction: 'up' | 'down') => {
-    if (!selectedList) return;
-
+  const reorderItem = async (itemId: ItemId, direction: "up" | "down") => {
     try {
-      await todoService.reorderTodoItem(itemId, direction);
-      // Reload items to get updated order
-      await loadItems(selectedList.id);
+      await reorderTodoItem({ itemId, direction });
     } catch (error) {
       console.error("Error reordering item:", error);
     }
@@ -169,12 +135,14 @@ export function TodoApp() {
   if (!isSignedIn) {
     return (
       <div className="text-center py-8">
-        <p className="text-muted-foreground">Please sign in to manage your todo lists.</p>
+        <p className="text-muted-foreground">
+          Please sign in to manage your todo lists.
+        </p>
       </div>
     );
   }
 
-  if (loading) {
+  if (lists === undefined) {
     return (
       <div className="text-center py-8">
         <p className="text-muted-foreground">Loading your lists...</p>
@@ -182,8 +150,9 @@ export function TodoApp() {
     );
   }
 
-  const completedCount = items.filter(item => item.completed).length;
-  const totalCount = items.length;
+  const visibleItems = items ?? [];
+  const completedCount = visibleItems.filter((item) => item.completed).length;
+  const totalCount = visibleItems.length;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -207,17 +176,17 @@ export function TodoApp() {
                 <Plus className="h-4 w-4" />
               </Button>
             </form>
-            
+
             <div className="space-y-2">
               {lists.map((list) => (
                 <div
                   key={list.id}
                   className={`flex items-center justify-between p-2 rounded cursor-pointer transition-colors ${
-                    selectedList?.id === list.id
+                    effectiveSelectedId === list.id
                       ? "bg-primary text-primary-foreground"
                       : "hover:bg-muted"
                   }`}
-                  onClick={() => setSelectedList(list)}
+                  onClick={() => setSelectedListId(list.id)}
                 >
                   <span className="truncate">{list.title}</span>
                   <Button
@@ -226,14 +195,14 @@ export function TodoApp() {
                     className="h-6 w-6 opacity-50 hover:opacity-100"
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleDeleteClick('list', list.id, list.title);
+                      handleDeleteClick("list", list.id, list.title);
                     }}
                   >
                     <Trash2 className="h-3 w-3" />
                   </Button>
                 </div>
               ))}
-              
+
               {lists.length === 0 && (
                 <p className="text-sm text-muted-foreground text-center py-4">
                   No lists yet. Create your first list!
@@ -267,7 +236,7 @@ export function TodoApp() {
               </form>
 
               <div className="space-y-2">
-                {items.map((item, index) => (
+                {visibleItems.map((item, index) => (
                   <div
                     key={item.id}
                     className="flex items-center gap-3 p-3 border rounded-lg"
@@ -285,14 +254,14 @@ export function TodoApp() {
                     >
                       {item.title}
                     </span>
-                    
+
                     {/* Reorder buttons */}
                     <div className="flex flex-col">
                       <Button
                         variant="ghost"
                         size="icon"
                         className="h-4 w-4 p-0"
-                        onClick={() => reorderItem(item.id, 'up')}
+                        onClick={() => reorderItem(item.id, "up")}
                         disabled={index === 0}
                       >
                         <ChevronUp className="h-3 w-3" />
@@ -301,8 +270,8 @@ export function TodoApp() {
                         variant="ghost"
                         size="icon"
                         className="h-4 w-4 p-0"
-                        onClick={() => reorderItem(item.id, 'down')}
-                        disabled={index === items.length - 1}
+                        onClick={() => reorderItem(item.id, "down")}
+                        disabled={index === visibleItems.length - 1}
                       >
                         <ChevronDown className="h-3 w-3" />
                       </Button>
@@ -312,14 +281,14 @@ export function TodoApp() {
                       variant="ghost"
                       size="icon"
                       className="h-6 w-6 text-destructive"
-                      onClick={() => handleDeleteClick('item', item.id, item.title)}
+                      onClick={() => handleDeleteClick("item", item.id, item.title)}
                     >
                       <Trash2 className="h-3 w-3" />
                     </Button>
                   </div>
                 ))}
 
-                {items.length === 0 && (
+                {visibleItems.length === 0 && (
                   <p className="text-sm text-muted-foreground text-center py-8">
                     No tasks yet. Add your first task above!
                   </p>
@@ -350,8 +319,11 @@ export function TodoApp() {
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground">
                 Are you sure you want to delete{" "}
-                <span className="font-medium">&quot;{deleteConfirm.title}&quot;</span>?
-                {deleteConfirm.type === 'list' && (
+                <span className="font-medium">
+                  &quot;{deleteConfirm.title}&quot;
+                </span>
+                ?
+                {deleteConfirm.type === "list" && (
                   <span className="block mt-1 text-destructive">
                     This will also delete all items in this list.
                   </span>
@@ -364,10 +336,7 @@ export function TodoApp() {
                 >
                   Cancel
                 </Button>
-                <Button
-                  variant="destructive"
-                  onClick={confirmDelete}
-                >
+                <Button variant="destructive" onClick={confirmDelete}>
                   Delete
                 </Button>
               </div>

@@ -2,6 +2,11 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
+  app_migrations: defineTable({
+    name: v.string(),
+    executed_at: v.string(),
+  }).index("by_name", ["name"]),
+
   profiles: defineTable({
     clerk_user_id: v.string(),
     email: v.union(v.string(), v.null()),

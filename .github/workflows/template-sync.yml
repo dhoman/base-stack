@@ -7,7 +7,7 @@ on:
       - 'components/ui/**'
       - 'lib/**'
       - 'scripts/**'
-      - 'supabase/migrations/**'
+      - 'convex/**'
       - 'Dockerfile*'
       - 'docker-build.sh'
       - 'docker-compose.prod.yml'

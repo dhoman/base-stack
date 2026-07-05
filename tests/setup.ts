@@ -1,8 +1,6 @@
 import "@testing-library/jest-dom/vitest";
-import { afterAll, afterEach, beforeAll, vi } from "vitest";
+import { afterEach, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
-import { server } from "./mocks/server";
-import { mswDataStore } from "./mocks/handlers";
 import { clerkMockState } from "./mocks/clerk";
 
 // Mock Next.js router
@@ -51,21 +49,9 @@ vi.mock("@clerk/nextjs/server", async () => {
   };
 });
 
-// Start MSW server before tests
-beforeAll(() => {
-  server.listen({ onUnhandledRequest: "error" });
-});
-
-// Reset handlers and cleanup after each test
+// Reset state and cleanup after each test
 afterEach(() => {
   cleanup();
-  server.resetHandlers();
-  mswDataStore.reset();
   clerkMockState.reset();
   vi.clearAllMocks();
-});
-
-// Close server after all tests
-afterAll(() => {
-  server.close();
 });

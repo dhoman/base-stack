@@ -9,7 +9,7 @@ Add these devDependencies to your `package.json`:
 ```bash
 npm install --save-dev vitest @vitest/coverage-v8 @vitest/ui \
   @testing-library/react @testing-library/dom @testing-library/jest-dom @testing-library/user-event \
-  msw jsdom @vitejs/plugin-react
+  jsdom @vitejs/plugin-react
 ```
 
 ## Required Scripts
@@ -31,48 +31,43 @@ Add these scripts to your `package.json`:
 
 ```
 tests/
-├── setup.ts              # Global test setup (jest-dom, MSW, Next.js mocks)
+├── setup.ts              # Global test setup (jest-dom, Next.js + Clerk mocks)
 ├── mocks/
-│   ├── clerk.ts          # Clerk authentication mocks (synced from base-stack)
-│   ├── supabase.ts       # Supabase client mocks + data factories (customize for your schema)
-│   ├── handlers.ts       # MSW API handlers (replace with your own API routes)
-│   └── server.ts         # MSW server setup
+│   └── clerk.ts          # Clerk authentication mocks (synced from base-stack)
 └── README.md             # This file
 ```
 
-## Customization Guide
+## Testing components that use Convex
 
-### `mocks/supabase.ts`
-The Supabase client mock is universal, but **you must customize the data factories** for your own database schema:
-
-```typescript
-// Replace these with your own types and factories
-export function createMockUser(overrides = {}): User {
-  return {
-    id: "user-1",
-    email: "test@example.com",
-    // ... your schema fields
-    ...overrides,
-  };
-}
-```
-
-### `mocks/handlers.ts`
-This file contains MSW handlers for API routes. **Replace entirely** with handlers for your own API endpoints:
+The app talks to Convex through reactive hooks, so mock `convex/react` in the
+test and drive query results / assert mutations. Route queries by function name
+with `getFunctionName` so you don't depend on reference identity:
 
 ```typescript
-import { http, HttpResponse } from "msw";
+import { vi, type Mock } from "vitest";
+import { getFunctionName } from "convex/server";
+import { useQuery, useMutation } from "convex/react";
 
-export const handlers = [
-  http.get("/api/your-endpoint", () => {
-    return HttpResponse.json({ data: "your response" });
-  }),
-  // ... your API handlers
-];
+vi.mock("convex/react", () => ({
+  useQuery: vi.fn(),
+  useMutation: vi.fn(),
+}));
+
+const mockUseQuery = useQuery as unknown as Mock;
+const mockUseMutation = useMutation as unknown as Mock;
+
+beforeEach(() => {
+  mockUseMutation.mockReturnValue(vi.fn().mockResolvedValue({}));
+  mockUseQuery.mockImplementation((ref, args) => {
+    if (args === "skip") return undefined;
+    const name = getFunctionName(ref);
+    if (name === "todos:getTodoLists") return [/* ... */];
+    return undefined;
+  });
+});
 ```
 
-### `mocks/server.ts`
-Usually no changes needed unless you have special MSW configuration requirements.
+See `components/__tests__/todo-app.test.tsx` for a full example.
 
 ## Writing Tests
 
@@ -91,16 +86,13 @@ components/
     └── my-component.test.tsx
 ```
 
-### Using Mocks
+### Using the Clerk mock
 
 ```typescript
 import { clerkMockState } from "../../tests/mocks/clerk";
-import { mswDataStore } from "../../tests/mocks/handlers";
 
 beforeEach(() => {
-  // Reset mocks between tests
   clerkMockState.reset();
-  mswDataStore.reset();
 });
 
 it("should handle signed out state", () => {
@@ -117,6 +109,3 @@ Files marked with `replace` strategy are kept in sync with base-stack:
 Files marked with `skip-if-modified` are provided as scaffolding:
 - `vitest.config.ts` - Customize as needed
 - `tests/setup.ts` - Add custom setup
-- `tests/mocks/supabase.ts` - Customize factories
-- `tests/mocks/handlers.ts` - Replace with your API handlers
-- `tests/mocks/server.ts` - Usually no changes needed

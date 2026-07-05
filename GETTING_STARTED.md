@@ -1,4 +1,9 @@
-# Getting Started (Clerk + Convex)
+# Getting Started (Clerk + Convex, reactive)
+
+The app talks to Convex **directly from the browser** via reactive subscriptions
+(`useQuery`/`useMutation`). Data changes push to every connected client
+automatically — no REST layer, no manual refetching. Clerk issues the JWT that
+authenticates the browser to Convex.
 
 ## 1. Install dependencies
 
@@ -13,25 +18,52 @@ Create `.env.local`:
 ```bash
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
 CLERK_SECRET_KEY=
-NEXT_PUBLIC_CONVEX_URL=
-CONVEX_URL=
+CLERK_DOMAIN=your-subdomain.clerk.accounts.dev
+CONVEX_DEPLOYMENT=dev:your-deployment
+NEXT_PUBLIC_CONVEX_URL=https://your-deployment.convex.cloud
 ```
 
-## 3. Start Next.js
+## 3. One-time Clerk ⇆ Convex auth setup
+
+Reactive auth needs Clerk and Convex to trust each other. Do this once:
+
+1. **Clerk JWT template** — Clerk Dashboard → **JWT Templates** → **New
+   template** → **Convex**. Save. Copy the **Issuer** URL (e.g.
+   `https://your-subdomain.clerk.accounts.dev`).
+2. **Tell Convex the issuer** (used by `convex/auth.config.ts`):
+   ```bash
+   npx convex env set CLERK_JWT_ISSUER_DOMAIN https://your-subdomain.clerk.accounts.dev
+   ```
+
+### (Optional) Sync Clerk users into the `profiles` table via webhook
+
+3. Clerk Dashboard → **Webhooks** → **Add Endpoint**:
+   - URL: `https://your-deployment.convex.site/clerk-webhook` (note `.site`)
+   - Events: `user.created`, `user.updated`, `user.deleted`
+4. Copy the **Signing Secret** (`whsec_…`) and set it on Convex:
+   ```bash
+   npx convex env set CLERK_WEBHOOK_SECRET whsec_xxx
+   ```
+
+## 4. Run everything with one command
 
 ```bash
-npm run dev
+npm run dev:all
 ```
 
-## 4. Start Convex
+This runs Next.js (`http://localhost:3000`) and the Convex dev watcher together.
+The Convex watcher hot-pushes `convex/` functions and regenerates
+`convex/_generated/` on save.
 
-In a second terminal:
+> First run only: run `npx convex dev` once on its own to complete the browser
+> login / deployment link, then use `npm run dev:all` thereafter.
 
-```bash
-npm run setup:convex
-```
+Prefer separate terminals? `npm run dev` and `npm run setup:convex` still work.
 
-## 5. Open app
+## 5. Open the app
 
 - Home: `http://localhost:3000`
 - Todo app: `http://localhost:3000/protected`
+
+To see reactivity: open `/protected` in two tabs and add a task in one — it
+appears in the other instantly.

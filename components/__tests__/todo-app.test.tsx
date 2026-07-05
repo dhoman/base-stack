@@ -1,379 +1,180 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { describe, it, expect, beforeEach, vi, type Mock } from "vitest";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { getFunctionName } from "convex/server";
+import { useQuery, useMutation } from "convex/react";
 import { TodoApp } from "../todo-app";
 import { clerkMockState } from "../../tests/mocks/clerk";
-import { mswDataStore } from "../../tests/mocks/handlers";
-import {
-  createMockTodoList,
-  createMockTodoItem,
-} from "../../tests/mocks/supabase";
+
+// The component subscribes directly to Convex via useQuery/useMutation.
+// We mock convex/react so we can drive query results and assert mutation calls.
+vi.mock("convex/react", () => ({
+  useQuery: vi.fn(),
+  useMutation: vi.fn(),
+}));
+
+const mockUseQuery = useQuery as unknown as Mock;
+const mockUseMutation = useMutation as unknown as Mock;
+
+type TestList = { id: string; title: string };
+type TestItem = { id: string; title: string; completed: boolean };
+
+const mutationFn = vi.fn().mockResolvedValue({ id: "list-new" });
+
+function configureQueries(opts: {
+  lists?: TestList[] | undefined;
+  items?: TestItem[] | undefined;
+}) {
+  mockUseQuery.mockImplementation((ref: unknown, args: unknown) => {
+    if (args === "skip") return undefined;
+    const name = getFunctionName(ref as never);
+    if (name === "todos:getTodoLists") return opts.lists;
+    if (name === "todos:getTodoItems") return opts.items ?? [];
+    return undefined;
+  });
+}
 
 describe("TodoApp", () => {
   beforeEach(() => {
-    mswDataStore.reset();
     clerkMockState.reset();
+    mutationFn.mockClear();
+    mockUseMutation.mockReturnValue(mutationFn);
+    // Default: signed in, one list selected with two items.
+    configureQueries({
+      lists: [{ id: "list-1", title: "My First List" }],
+      items: [
+        { id: "item-1", title: "First Task", completed: false },
+        { id: "item-2", title: "Second Task", completed: false },
+      ],
+    });
   });
 
   describe("Authentication states", () => {
-    it("should show sign in message when user is not signed in", () => {
+    it("shows sign in message when signed out", () => {
       clerkMockState.setSignedIn(false);
-
       render(<TodoApp />);
-
       expect(
-        screen.getByText("Please sign in to manage your todo lists.")
+        screen.getByText("Please sign in to manage your todo lists."),
       ).toBeInTheDocument();
     });
 
-    it("should show loading state initially when signed in", () => {
+    it("shows loading state while lists are undefined", () => {
+      configureQueries({ lists: undefined });
       render(<TodoApp />);
-
       expect(screen.getByText("Loading your lists...")).toBeInTheDocument();
     });
 
-    it("should load and display lists when signed in", async () => {
+    it("displays lists when signed in", () => {
       render(<TodoApp />);
-
-      await waitFor(
-        () => {
-          // "My First List" may appear twice (sidebar + heading when selected)
-          const elements = screen.getAllByText("My First List");
-          expect(elements.length).toBeGreaterThanOrEqual(1);
-        },
-        { timeout: 3000 }
-      );
+      expect(
+        screen.getAllByText("My First List").length,
+      ).toBeGreaterThanOrEqual(1);
     });
   });
 
-  describe("Todo list display", () => {
-    it("should display My Lists header after loading", async () => {
+  describe("List display", () => {
+    it("renders the My Lists header", () => {
       render(<TodoApp />);
-
-      await waitFor(
-        () => {
-          expect(screen.getByText("My Lists")).toBeInTheDocument();
-        },
-        { timeout: 3000 }
-      );
+      expect(screen.getByText("My Lists")).toBeInTheDocument();
     });
 
-    it("should show empty state when no lists exist", async () => {
-      mswDataStore.setLists([]);
-      mswDataStore.setItems([]);
-
+    it("shows empty state when there are no lists", () => {
+      configureQueries({ lists: [] });
       render(<TodoApp />);
-
-      await waitFor(
-        () => {
-          expect(
-            screen.getByText("No lists yet. Create your first list!")
-          ).toBeInTheDocument();
-        },
-        { timeout: 3000 }
-      );
+      expect(
+        screen.getByText("No lists yet. Create your first list!"),
+      ).toBeInTheDocument();
     });
 
-    it("should show create list input", async () => {
+    it("shows the create-list input", () => {
       render(<TodoApp />);
+      expect(
+        screen.getByPlaceholderText("New list name..."),
+      ).toBeInTheDocument();
+    });
 
-      await waitFor(
-        () => {
-          expect(
-            screen.getByPlaceholderText("New list name...")
-          ).toBeInTheDocument();
-        },
-        { timeout: 3000 }
-      );
+    it("displays multiple lists in the sidebar", () => {
+      configureQueries({
+        lists: [
+          { id: "list-1", title: "First List" },
+          { id: "list-2", title: "Second List" },
+        ],
+        items: [],
+      });
+      render(<TodoApp />);
+      expect(
+        screen.getAllByText("First List").length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText("Second List")).toBeInTheDocument();
     });
   });
 
-  describe("Todo items display", () => {
-    beforeEach(() => {
-      mswDataStore.setLists([
-        createMockTodoList({ id: "list-1", title: "Test List" }),
-      ]);
-      mswDataStore.setItems([
-        createMockTodoItem({
-          id: "item-1",
-          title: "First Task",
-          list_id: "list-1",
-          sort_order: 0,
-          completed: false,
-        }),
-        createMockTodoItem({
-          id: "item-2",
-          title: "Second Task",
-          list_id: "list-1",
-          sort_order: 1,
-          completed: false,
-        }),
-      ]);
+  describe("Item display", () => {
+    it("displays items for the auto-selected list", () => {
+      render(<TodoApp />);
+      expect(screen.getByText("First Task")).toBeInTheDocument();
+      expect(screen.getByText("Second Task")).toBeInTheDocument();
     });
 
-    it("should display todo items for selected list", async () => {
+    it("shows the completion badge with the correct count", () => {
       render(<TodoApp />);
-
-      await waitFor(
-        () => {
-          expect(screen.getByText("First Task")).toBeInTheDocument();
-          expect(screen.getByText("Second Task")).toBeInTheDocument();
-        },
-        { timeout: 3000 }
-      );
+      expect(screen.getByText("0 / 2 completed")).toBeInTheDocument();
     });
 
-    it("should show completion badge with correct count", async () => {
+    it("shows the task input when a list is selected", () => {
       render(<TodoApp />);
-
-      await waitFor(
-        () => {
-          expect(screen.getByText("0 / 2 completed")).toBeInTheDocument();
-        },
-        { timeout: 3000 }
-      );
+      expect(
+        screen.getByPlaceholderText("Add a new task..."),
+      ).toBeInTheDocument();
     });
 
-    it("should show task input when list is selected", async () => {
+    it("shows empty state when the selected list has no items", () => {
+      configureQueries({
+        lists: [{ id: "list-1", title: "My First List" }],
+        items: [],
+      });
       render(<TodoApp />);
-
-      await waitFor(
-        () => {
-          expect(
-            screen.getByPlaceholderText("Add a new task...")
-          ).toBeInTheDocument();
-        },
-        { timeout: 3000 }
-      );
+      expect(
+        screen.getByText("No tasks yet. Add your first task above!"),
+      ).toBeInTheDocument();
     });
 
-    it("should show empty state when list has no items", async () => {
-      mswDataStore.setItems([]);
-
+    it("renders checkboxes and reorder buttons", () => {
       render(<TodoApp />);
-
-      await waitFor(
-        () => {
-          expect(
-            screen.getByText("No tasks yet. Add your first task above!")
-          ).toBeInTheDocument();
-        },
-        { timeout: 3000 }
-      );
+      expect(screen.getAllByRole("checkbox").length).toBeGreaterThan(0);
+      expect(screen.getAllByRole("button").length).toBeGreaterThan(3);
     });
   });
 
-  describe("User interactions", () => {
-    beforeEach(() => {
-      mswDataStore.setLists([
-        createMockTodoList({ id: "list-1", title: "Test List" }),
-      ]);
-      mswDataStore.setItems([
-        createMockTodoItem({
-          id: "item-1",
-          title: "First Task",
-          list_id: "list-1",
-          sort_order: 0,
-          completed: false,
-        }),
-      ]);
-    });
-
-    it("should render checkboxes for todo items", async () => {
-      render(<TodoApp />);
-
-      await waitFor(
-        () => {
-          expect(screen.getByText("First Task")).toBeInTheDocument();
-        },
-        { timeout: 3000 }
-      );
-
-      const checkboxes = screen.getAllByRole("checkbox");
-      expect(checkboxes.length).toBeGreaterThan(0);
-    });
-
-    it("should render Add button for creating tasks", async () => {
-      render(<TodoApp />);
-
-      await waitFor(
-        () => {
-          expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
-        },
-        { timeout: 3000 }
-      );
-    });
-
-    it("should allow typing in the new task input", async () => {
+  describe("Mutations", () => {
+    it("allows typing in the new task input", async () => {
       const user = userEvent.setup();
       render(<TodoApp />);
-
-      await waitFor(
-        () => {
-          expect(
-            screen.getByPlaceholderText("Add a new task...")
-          ).toBeInTheDocument();
-        },
-        { timeout: 3000 }
-      );
-
       const input = screen.getByPlaceholderText("Add a new task...");
       await user.type(input, "New Task");
-
       expect(input).toHaveValue("New Task");
     });
 
-    it("should create a new todo item when form is submitted", async () => {
+    it("calls the create-item mutation on submit", async () => {
       const user = userEvent.setup();
       render(<TodoApp />);
-
-      await waitFor(
-        () => {
-          expect(
-            screen.getByPlaceholderText("Add a new task...")
-          ).toBeInTheDocument();
-        },
-        { timeout: 3000 }
+      await user.type(
+        screen.getByPlaceholderText("Add a new task..."),
+        "New Task",
       );
-
-      const input = screen.getByPlaceholderText("Add a new task...");
-      await user.type(input, "New Task");
       await user.click(screen.getByRole("button", { name: "Add" }));
-
-      await waitFor(
-        () => {
-          expect(screen.getByText("New Task")).toBeInTheDocument();
-        },
-        { timeout: 3000 }
+      expect(mutationFn).toHaveBeenCalledWith(
+        expect.objectContaining({ title: "New Task" }),
       );
     });
 
-    it("should toggle item completion when checkbox is clicked", async () => {
+    it("calls the update mutation when a checkbox is toggled", async () => {
       const user = userEvent.setup();
       render(<TodoApp />);
-
-      await waitFor(
-        () => {
-          expect(screen.getByText("First Task")).toBeInTheDocument();
-        },
-        { timeout: 3000 }
+      await user.click(screen.getAllByRole("checkbox")[0]);
+      expect(mutationFn).toHaveBeenCalledWith(
+        expect.objectContaining({ completed: true }),
       );
-
-      const checkboxes = screen.getAllByRole("checkbox");
-      await user.click(checkboxes[0]);
-
-      await waitFor(
-        () => {
-          expect(screen.getByText("1 / 1 completed")).toBeInTheDocument();
-        },
-        { timeout: 3000 }
-      );
-    });
-  });
-
-  describe("Multiple lists", () => {
-    beforeEach(() => {
-      mswDataStore.setLists([
-        createMockTodoList({ id: "list-1", title: "First List" }),
-        createMockTodoList({ id: "list-2", title: "Second List" }),
-      ]);
-      mswDataStore.setItems([]);
-    });
-
-    it("should display multiple lists in sidebar", async () => {
-      render(<TodoApp />);
-
-      await waitFor(
-        () => {
-          // First List appears twice (sidebar + heading when selected), use getAllByText
-          const firstListElements = screen.getAllByText("First List");
-          expect(firstListElements.length).toBeGreaterThanOrEqual(1);
-          // Second List should appear once in sidebar
-          expect(screen.getByText("Second List")).toBeInTheDocument();
-        },
-        { timeout: 3000 }
-      );
-    });
-
-    it("should allow clicking on different lists", async () => {
-      const user = userEvent.setup();
-      render(<TodoApp />);
-
-      await waitFor(
-        () => {
-          // Wait for lists to load
-          expect(screen.getByText("Second List")).toBeInTheDocument();
-        },
-        { timeout: 3000 }
-      );
-
-      // Just verify we can click on the list without errors
-      await user.click(screen.getByText("Second List"));
-
-      // After clicking, "Second List" appears in both sidebar and as main heading
-      await waitFor(
-        () => {
-          const secondListElements = screen.getAllByText("Second List");
-          expect(secondListElements.length).toBeGreaterThanOrEqual(2);
-        },
-        { timeout: 3000 }
-      );
-    });
-  });
-
-  describe("Reordering items", () => {
-    beforeEach(() => {
-      mswDataStore.setLists([
-        createMockTodoList({ id: "list-1", title: "Test List" }),
-      ]);
-      mswDataStore.setItems([
-        createMockTodoItem({
-          id: "item-1",
-          title: "First",
-          list_id: "list-1",
-          sort_order: 0,
-        }),
-        createMockTodoItem({
-          id: "item-2",
-          title: "Second",
-          list_id: "list-1",
-          sort_order: 1,
-        }),
-        createMockTodoItem({
-          id: "item-3",
-          title: "Third",
-          list_id: "list-1",
-          sort_order: 2,
-        }),
-      ]);
-    });
-
-    it("should render items in order", async () => {
-      render(<TodoApp />);
-
-      await waitFor(
-        () => {
-          expect(screen.getByText("First")).toBeInTheDocument();
-          expect(screen.getByText("Second")).toBeInTheDocument();
-          expect(screen.getByText("Third")).toBeInTheDocument();
-        },
-        { timeout: 3000 }
-      );
-    });
-
-    it("should render reorder buttons", async () => {
-      render(<TodoApp />);
-
-      await waitFor(
-        () => {
-          expect(screen.getByText("First")).toBeInTheDocument();
-        },
-        { timeout: 3000 }
-      );
-
-      // There should be multiple buttons (including reorder buttons)
-      const buttons = screen.getAllByRole("button");
-      expect(buttons.length).toBeGreaterThan(3);
     });
   });
 });
