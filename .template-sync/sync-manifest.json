@@ -112,10 +112,10 @@
     },
     {
       "id": "workflow-deploy",
-      "description": "Deploy Convex workflow (skip if modified - has project-specific secrets)",
+      "description": "Deploy Convex workflow (replace - secrets live in Actions secrets, not the file; keeps downstream deploy.yml current)",
       "source": ".github/workflows/deploy.yml",
       "destination": ".github/workflows/deploy.yml",
-      "strategy": "skip-if-modified"
+      "strategy": "replace"
     },
     {
       "id": "workflow-claude-review",

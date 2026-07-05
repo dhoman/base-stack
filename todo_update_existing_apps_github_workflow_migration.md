@@ -1,9 +1,12 @@
 # TODO: Migrate existing downstream apps' GitHub deploy workflow (Supabase → Convex)
 
 When the reactive-Convex work merges into `main`, the template's deploy workflow
-changes from Supabase to Convex. Downstream apps **will not pick this up
-automatically** (see "Why the sync skips it"). This is the checklist for
-updating each existing app.
+changes from Supabase to Convex. The template sync now **propagates this
+automatically**: the `workflow-deploy` rule is `strategy: "replace"`, so the next
+sync opens a PR in each downstream app swapping its `deploy.yml` for the Convex
+version (see "How the sync propagates it"). The workflow file lands via PR, but
+each app still needs its **secrets and Convex env** set up by hand — that's what
+this checklist covers.
 
 ---
 
@@ -53,8 +56,11 @@ Convex code changes instead of Supabase migrations. (Source-repo only; not a
 per-app action.)
 
 ### 3. `.template-sync/sync-manifest.json` — `workflow-deploy` rule
-Still `strategy: "skip-if-modified"` (unchanged strategy, updated description).
-This is the reason the change won't propagate automatically — see below.
+Changed from `strategy: "skip-if-modified"` to `strategy: "replace"`. The deploy
+workflow now propagates to downstream apps automatically (via sync PR) instead of
+being silently skipped — see below. `template-sync.yml` also gained
+`.github/workflows/deploy.yml` in its trigger paths, so future edits to the
+deploy workflow fire a sync on their own.
 
 ---
 
@@ -75,42 +81,36 @@ This is the reason the change won't propagate automatically — see below.
 > one in each repo's Actions secrets.
 
 ### The workflow file itself
-Replace the downstream `deploy.yml` with the Convex version (see the three
-options below).
+Handled automatically by the sync (see below). You don't hand-edit the downstream
+`deploy.yml` anymore — just review and merge the sync PR.
 
 ---
 
-## Why the sync skips it (important)
+## How the sync propagates it (important)
 
-The `workflow-deploy` sync rule is `skip-if-modified`: the template sync will
-**not** overwrite a downstream `deploy.yml` that differs from the template.
-Every existing app currently has the **old Supabase** `deploy.yml`, which differs
-— so the automated sync will **silently skip it** and those apps keep running the
-dead Supabase workflow. You must update it deliberately, one of three ways.
+The `workflow-deploy` sync rule is now `strategy: "replace"`: the template sync
+**overwrites** the downstream `deploy.yml` with the template version and opens a
+PR for it. Every existing app currently has the **old Supabase** `deploy.yml`, so
+the next sync will replace it with the Convex workflow and raise a PR in each app.
+Nothing is force-pushed and nothing auto-merges — a human reviews and merges each
+PR.
 
----
+**Caveat — `replace` clobbers local customization.** If an app hand-edited its
+`deploy.yml` (beyond the Supabase→Convex change), `replace` overwrites the whole
+file; the diff shows up in the sync PR, so the reviewer can catch it and decline
+or re-apply the customization. Secrets are **not** in the file (they live in
+Actions secrets), so replacing the file does not touch them.
 
-## Three ways to update a downstream app's `deploy.yml`
+### Triggering the sync
+- **Automatic:** merging a change to `.github/workflows/deploy.yml` (or the
+  manifest) into `main` fires the sync via the `template-sync.yml` path filter.
+- **Manual:** run the **Template Sync to Downstream Repos** workflow via
+  `workflow_dispatch` (optionally scope to one `target_repo`, or use `dry_run` to
+  preview without opening PRs).
 
-### Option 1 — Manually replace (most explicit; recommended)
-Copy the new `.github/workflows/deploy.yml` from base-stack into the app, commit,
-done. Clearest intent, no changes to sync config.
-
-### Option 2 — Delete downstream, let sync re-add it
-Delete `.github/workflows/deploy.yml` in the downstream app first. On the next
-sync, `skip-if-modified` sees no destination file and adds the fresh template
-version.
-- Pro: reuses the sync pipeline.
-- Con: two steps (delete PR, then sync PR); easy to forget the delete.
-
-### Option 3 — Temporarily force-replace via the manifest
-In base-stack, change the `workflow-deploy` rule to `strategy: "replace"`, run one
-sync so all downstream `deploy.yml` files are overwritten, then **flip it back to
-`skip-if-modified`**.
-- Pro: updates every app in one pass.
-- Con: `replace` overwrites **any** local customization a downstream app made to
-  its `deploy.yml` (not just the Supabase→Convex change). Only use if no app has
-  bespoke deploy logic worth keeping. Remember to revert the strategy.
+### If an app should keep its own `deploy.yml`
+Add the `workflow-deploy` rule ID to that app's `excludeRules` in
+`downstream-repos.json` so the sync leaves its workflow alone.
 
 ---
 
@@ -131,7 +131,8 @@ this step is a harmless no-op.
 - [ ] Create a Production deploy key in the app's Convex project
 - [ ] Add `CONVEX_DEPLOY_KEY` to the repo's Actions secrets
 - [ ] Remove stale Supabase secrets (`SUPABASE_*`, and `CLERK_DOMAIN` if unused)
-- [ ] Replace `.github/workflows/deploy.yml` (Option 1/2/3 above)
+- [ ] Merge the template-sync PR that replaces `.github/workflows/deploy.yml`
+      (opens automatically; or run the sync manually via `workflow_dispatch`)
 - [ ] Confirm Convex prod deployment has `CLERK_JWT_ISSUER_DOMAIN` (and
       `CLERK_WEBHOOK_SECRET` if the app uses the webhook) set via
       `npx convex env set --prod …`
