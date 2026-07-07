@@ -255,6 +255,34 @@ echo "$MANIFEST" | jq -c '.syncRules[]' | while read -r rule; do
             fi
             ;;
 
+        "merge-scripts-package-json")
+            # Merge only the "scripts" object of package.json: template values
+            # win for keys the template defines, downstream-only scripts and
+            # every other field (deps, name, etc.) are left untouched.
+            if [ -f "$SOURCE_PATH" ]; then
+                if [ -f "$DEST_PATH" ]; then
+                    if ! MERGED=$(jq --slurpfile src "$SOURCE_PATH" \
+                        '.scripts = ((.scripts // {}) + ($src[0].scripts // {}))' \
+                        "$DEST_PATH" 2>/dev/null); then
+                        echo "  WARNING: Could not parse package.json, skipping: $DEST"
+                        continue
+                    fi
+                    if [ "$(printf '%s' "$MERGED" | jq -S .)" = "$(jq -S . "$DEST_PATH")" ]; then
+                        echo "  Unchanged: $DEST"
+                    else
+                        echo "$MERGED" > "$DEST_PATH"
+                        echo "  Merged scripts into: $DEST"
+                    fi
+                else
+                    # Never create a package.json from the template - it would
+                    # bring template deps/name into an app that manages its own
+                    echo "  WARNING: Destination package.json not found, skipping: $DEST_PATH"
+                fi
+            else
+                echo "  WARNING: Source file not found: $SOURCE_PATH"
+            fi
+            ;;
+
         "skip-if-modified")
             # Skip if destination file has been modified
             if [ -f "$SOURCE_PATH" ]; then

@@ -20,6 +20,9 @@ on:
       - '.template-sync/**'
       - 'vitest.config.ts'
       - 'tests/**'
+      - 'package.json'
+      - 'skills-lock.json'
+      - '.claude/skills/**'
   workflow_dispatch:
     inputs:
       target_repo:
