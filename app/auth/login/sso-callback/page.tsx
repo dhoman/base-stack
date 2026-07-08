@@ -4,5 +4,11 @@ import { AuthenticateWithRedirectCallback } from "@clerk/nextjs";
 export const dynamic = 'force-dynamic';
 
 export default function SSOCallback() {
-  return <AuthenticateWithRedirectCallback />;
+  return (
+    <>
+      {/* Mount point for Clerk's Smart CAPTCHA during OAuth sign-up transfer */}
+      <div id="clerk-captcha" />
+      <AuthenticateWithRedirectCallback />
+    </>
+  );
 }
