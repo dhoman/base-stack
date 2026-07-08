@@ -1,0 +1,108 @@
+name: Upstream Relay
+
+# Comment "/upstream <instructions>" on any PR or issue in a downstream repo to
+# relay the request to the base-stack template: this workflow opens an issue in
+# base-stack with @claude in the body, base-stack's claude.yml implements it and
+# opens a PR there, and template-sync propagates the merged fix back to every
+# downstream repo.
+#
+# This file lives in base-stack and is distributed downstream via template-sync,
+# but it is guarded to never run in base-stack itself.
+#
+# Requires an UPSTREAM_PAT secret in each downstream repo: a PAT with
+# issues:write on the base-stack repo (the same token used for
+# TEMPLATE_SYNC_PAT works, under either name).
+
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  relay:
+    # Guards: never in the template repo itself; only /upstream commands;
+    # only from users with push access.
+    if: |
+      github.repository != 'dhoman/base-stack' &&
+      startsWith(github.event.comment.body, '/upstream') &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    env:
+      UPSTREAM_REPO: dhoman/base-stack
+
+    steps:
+      - name: Extract instructions
+        env:
+          COMMENT_BODY: ${{ github.event.comment.body }}
+        run: |
+          INSTRUCTIONS="${COMMENT_BODY#/upstream}"
+          # Trim leading whitespace/newlines
+          INSTRUCTIONS="$(printf '%s' "$INSTRUCTIONS" | sed -e 's/^[[:space:]]*//')"
+          if [ -z "$INSTRUCTIONS" ]; then
+            echo "::error::No instructions after /upstream. Usage: /upstream <what should change in base-stack>"
+            exit 1
+          fi
+          printf '%s\n' "$INSTRUCTIONS" > /tmp/instructions.txt
+
+      - name: Capture PR diff for context
+        if: github.event.issue.pull_request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh pr diff "${{ github.event.issue.number }}" --repo "${{ github.repository }}" > /tmp/pr-full.diff 2>/dev/null; then
+            head -c 50000 /tmp/pr-full.diff > /tmp/pr.diff
+            if [ "$(wc -c < /tmp/pr-full.diff)" -gt 50000 ]; then
+              printf '\n... (diff truncated at 50 KB)\n' >> /tmp/pr.diff
+            fi
+          fi
+
+      - name: Create issue in base-stack
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_PAT || secrets.TEMPLATE_SYNC_PAT }}
+          SOURCE_URL: ${{ github.event.issue.html_url }}
+          COMMENT_URL: ${{ github.event.comment.html_url }}
+          REQUESTER: ${{ github.event.comment.user.login }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::No UPSTREAM_PAT (or TEMPLATE_SYNC_PAT) secret configured - cannot create the base-stack issue"
+            exit 1
+          fi
+
+          FIRST_LINE="$(head -n 1 /tmp/instructions.txt | cut -c1-70)"
+          TITLE="[${GITHUB_REPOSITORY#*/}] $FIRST_LINE"
+
+          {
+            printf '@claude %s\n\n' "$(cat /tmp/instructions.txt)"
+            printf -- '---\n\n'
+            printf '## Downstream context\n\n'
+            printf -- '- **Source repo:** %s\n' "$GITHUB_REPOSITORY"
+            printf -- '- **Source thread:** %s\n' "$SOURCE_URL"
+            printf -- '- **Requested by:** @%s ([comment](%s))\n' "$REQUESTER" "$COMMENT_URL"
+            if [ -s /tmp/pr.diff ]; then
+              printf '\n<details>\n<summary>Downstream PR diff</summary>\n\n'
+              printf '```diff\n'
+              cat /tmp/pr.diff
+              printf '```\n\n</details>\n'
+            fi
+            printf '\n---\n'
+            printf '_Implement this in base-stack and open a PR. Once merged, template-sync propagates it to all downstream repos._\n'
+          } > /tmp/issue-body.md
+
+          ISSUE_URL="$(gh issue create \
+            --repo "$UPSTREAM_REPO" \
+            --title "$TITLE" \
+            --body-file /tmp/issue-body.md)"
+          printf '%s' "$ISSUE_URL" > /tmp/issue-url.txt
+          echo "Created $ISSUE_URL"
+
+      - name: Confirm on the source thread
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ISSUE_URL="$(cat /tmp/issue-url.txt)"
+          gh issue comment "${{ github.event.issue.number }}" \
+            --repo "${{ github.repository }}" \
+            --body "Relayed upstream: $ISSUE_URL - Claude will pick it up in base-stack and open a PR there."

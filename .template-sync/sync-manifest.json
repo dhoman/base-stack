@@ -125,6 +125,20 @@
       "strategy": "replace"
     },
     {
+      "id": "workflow-claude",
+      "description": "Interactive @claude agent workflow (implements issues/PR comments, worker side of /upstream relay)",
+      "source": ".github/workflows/claude.yml",
+      "destination": ".github/workflows/claude.yml",
+      "strategy": "replace"
+    },
+    {
+      "id": "workflow-upstream-relay",
+      "description": "/upstream comment relay - opens a @claude issue in base-stack from downstream PRs/issues (no-ops inside base-stack itself)",
+      "source": ".github/workflows/upstream-relay.yml",
+      "destination": ".github/workflows/upstream-relay.yml",
+      "strategy": "replace"
+    },
+    {
       "id": "vitest-config",
       "description": "Vitest test runner configuration",
       "source": "vitest.config.ts",
