@@ -6,6 +6,8 @@ on:
     paths:
       - 'components/ui/**'
       - 'lib/**'
+      - 'app/auth/login/sso-callback/**'
+      - 'app/auth/sign-up/sso-callback/**'
       - 'scripts/**'
       - 'convex/**'
       - 'Dockerfile*'

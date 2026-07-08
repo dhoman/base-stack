@@ -104,6 +104,20 @@
       "strategy": "skip-if-modified"
     },
     {
+      "id": "auth-login-sso-callback",
+      "description": "Clerk SSO redirect callback route for login",
+      "source": "app/auth/login/sso-callback/page.tsx",
+      "destination": "app/auth/login/sso-callback/page.tsx",
+      "strategy": "replace"
+    },
+    {
+      "id": "auth-sign-up-sso-callback",
+      "description": "Clerk SSO redirect callback route for sign-up",
+      "source": "app/auth/sign-up/sso-callback/page.tsx",
+      "destination": "app/auth/sign-up/sso-callback/page.tsx",
+      "strategy": "replace"
+    },
+    {
       "id": "env-example",
       "description": "Environment variable template",
       "source": ".env.example",
