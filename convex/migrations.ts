@@ -1,78 +1,57 @@
-import { mutationGeneric, queryGeneric } from "convex/server";
-import { v } from "convex/values";
+import { Migrations } from "@convex-dev/migrations";
+import { components, internal } from "./_generated/api";
+import type { DataModel } from "./_generated/dataModel";
+import schema from "./schema";
 
-const mutation = mutationGeneric;
-const query = queryGeneric;
+// One-off data migrations, run against production by the Deploy Convex workflow
+// (.github/workflows/deploy.yml) after `npx convex deploy`.
+//
+// Backed by the @convex-dev/migrations component, which batches over the table
+// with a resumable cursor and spans multiple mutation transactions. That is what
+// makes a migration safe on a large table: a hand-rolled loop, however it reads,
+// is stuck inside ONE transaction and hits its read/write ceiling.
+//
+// Excluded from template sync (globalExcludes in .template-sync/sync-manifest.json)
+// because the migration list is per-project.
+//
+// Add a migration:
+//   1. export it via migrations.define({ table, migrateOne })
+//   2. append it to the runMigrations list below
+// migrateOne runs once per document; return an object to apply it as a patch, or
+// return nothing to leave the document alone. Completed migrations are recorded
+// by the component and skipped on later runs, so runMigrations is safe to re-run.
+//
+// Dry run:      npx convex run migrations:runMigrations '{"dryRun": true}'
+//               Commits nothing and records no migration state, but reports on
+//               the FIRST entry only; the rest are listed under "nowUp" and are
+//               not exercised. To rehearse a specific one, name it directly:
+//                 npx convex run migrations:<oneMigration> '{"dryRun": true}'
+// Run locally:  npm run convex:migrate
+// Run in prod:  npm run convex:migrate:prod   (needs CONVEX_DEPLOY_KEY)
+// Status:       npm run convex:migrations:list
 
-type Migration = {
-  name: string;
-  run: (ctx: any) => Promise<void>;
-};
-
-const migrations: Migration[] = [
+// `schema` is not optional in practice: without it, any migration using
+// customRange fails at run time, not compile time.
+export const migrations = new Migrations<DataModel, typeof schema>(
+  components.migrations,
   {
-    name: "2026-03-05-backfill-profile-updated-at",
-    run: async (ctx) => {
-      const profiles = await ctx.db.query("profiles").collect();
-      const now = new Date().toISOString();
-
-      for (const profile of profiles) {
-        if (!profile.updated_at) {
-          await ctx.db.patch(profile._id, { updated_at: now });
-        }
-      }
-    },
+    schema,
   },
-];
+);
 
-export const listMigrations = query({
-  args: {},
-  handler: async (ctx) => {
-    const executed = await ctx.db.query("app_migrations").collect();
-    const executedNames = new Set(executed.map((entry: any) => entry.name));
-
-    return migrations.map((migration) => ({
-      name: migration.name,
-      executed: executedNames.has(migration.name),
-    }));
-  },
-});
-
-export const runMigrations = mutation({
-  args: {
-    dryRun: v.optional(v.boolean()),
-  },
-  handler: async (ctx, args) => {
-    const results: Array<{ name: string; status: "executed" | "skipped" }> = [];
-    const now = new Date().toISOString();
-
-    for (const migration of migrations) {
-      const existing = await ctx.db
-        .query("app_migrations")
-        .withIndex("by_name", (q: any) => q.eq("name", migration.name))
-        .first();
-
-      if (existing) {
-        results.push({ name: migration.name, status: "skipped" });
-        continue;
-      }
-
-      if (!args.dryRun) {
-        await migration.run(ctx);
-        await ctx.db.insert("app_migrations", {
-          name: migration.name,
-          executed_at: now,
-        });
-      }
-
-      results.push({ name: migration.name, status: "executed" });
+// Was "2026-03-05-backfill-profile-updated-at" under the previous hand-rolled
+// runner. Idempotent: documents that already have the field are left untouched.
+export const backfillProfileUpdatedAt = migrations.define({
+  table: "profiles",
+  migrateOne: async (_ctx, profile) => {
+    if (!profile.updated_at) {
+      return { updated_at: new Date().toISOString() };
     }
-
-    return {
-      dryRun: !!args.dryRun,
-      executed: results.filter((result) => result.status === "executed").length,
-      skipped: results.filter((result) => result.status === "skipped").length,
-      results,
-    };
   },
 });
+
+// Runs in order, skipping any that have already completed. If one fails it stops
+// rather than continuing; fix it and call this again to resume where it left off.
+export const runMigrations = migrations.runner([
+  internal.migrations.backfillProfileUpdatedAt,
+]);

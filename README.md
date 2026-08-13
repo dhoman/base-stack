@@ -82,9 +82,20 @@ npm run convex:migrate -- --deployment-name=dev:your-deployment-name
 ## Convex migrations
 
 - Schema and index changes live in `convex/schema.ts` and are pushed by Convex CLI.
-- Data migrations live in `convex/migrations.ts`.
-- Convex tracks executed data migrations in the `app_migrations` table.
-- Add each new migration as a new entry in the `migrations` array, keep names unique, then run `npm run convex:migrate`.
+- Data migrations live in `convex/migrations.ts` and run through the
+  [`@convex-dev/migrations`](https://www.convex.dev/components/migrations) component.
+- To add one: export it with `migrations.define({ table, migrateOne })`, then append
+  that export to the `migrations.runner([...])` list at the bottom of the file.
+  `migrateOne` runs once per document — return an object to apply it as a patch, or
+  nothing to leave the document alone.
+- The component tracks completion in its own tables and pages through each table with
+  a resumable cursor across transactions, so `npm run convex:migrate` is safe to
+  re-run and finished migrations are skipped.
+- Rehearse first with `npx convex run migrations:yourMigration '{"dryRun": true}'`,
+  which commits nothing and records no state.
+- `app_migrations` is a deprecated leftover from the previous hand-rolled runner. It
+  stays in the schema only because Convex will not accept a schema omitting a table
+  that still holds rows; drop it once those rows are deleted.
 
 ## Production
 
