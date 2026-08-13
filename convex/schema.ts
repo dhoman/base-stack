@@ -2,6 +2,10 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
+  // DEPRECATED. Bookkeeping for the hand-rolled migration runner that
+  // @convex-dev/migrations replaced; the component tracks its own state now.
+  // Kept only because Convex will not accept a schema that omits a table still
+  // holding documents. Drop this table definition once the rows are deleted.
   app_migrations: defineTable({
     name: v.string(),
     executed_at: v.string(),
