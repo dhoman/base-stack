@@ -21,7 +21,12 @@ import schema from "./schema";
 // return nothing to leave the document alone. Completed migrations are recorded
 // by the component and skipped on later runs, so runMigrations is safe to re-run.
 //
-// Dry run:      npx convex run migrations:runMigrations '{"dryRun": true}'
+// Dry run a single migration, never the series:
+//   npx convex run migrations:<oneMigration> '{"dryRun": true}'
+// Passing dryRun to runMigrations is accepted but only covers the first entry
+// in the list, and the rest of the series is still chained afterwards. Dry runs
+// are also unverified against a real deployment here, so treat the report as
+// advisory and never as proof that prod would be left untouched.
 // Run locally:  npm run convex:migrate
 // Run in prod:  npm run convex:migrate:prod   (needs CONVEX_DEPLOY_KEY)
 // Status:       npm run convex:migrations:list
