@@ -6,7 +6,6 @@
         "hooks": [
           {
             "type": "command",
-            "if": "Bash(git commit *)",
             "command": "node \"$(git rev-parse --show-toplevel)/scripts/pre-commit-agent-hook.mjs\"",
             "statusMessage": "Validating before git commit"
           }
