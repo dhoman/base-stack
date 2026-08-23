@@ -115,6 +115,10 @@ export const runAll = migrations.runner([
 npx convex run migrations:runAll
 ```
 
+Before running a series for real, dry-run each migration by its exported name.
+Passing `dryRun: true` to a runner only exercises the first entry; later entries
+are listed under `nowUp` but are not executed.
+
 If one fails, it stops and will not continue to the next. Call it again to retry
 from where it left off. Completed migrations are skipped automatically.
 
@@ -138,6 +142,10 @@ npx convex run migrations:addDefaultRole '{"dryRun": true}'
 
 This runs one batch and then rolls back, so you can see what it would do without
 changing any data.
+
+For a `migrations.runner([...])`, dry-run every migration individually by its
+exported name. A dry run of the runner exercises only its first entry and does
+not validate the remaining migrations listed under `nowUp`.
 
 ## Restart a Migration
 
