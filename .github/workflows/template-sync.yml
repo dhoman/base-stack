@@ -47,7 +47,7 @@ on:
 
 env:
   SYNC_BRANCH_PREFIX: template-sync
-  NODE_VERSION: '18'
+  NODE_VERSION: '24.13.1'
 
 jobs:
   prepare-sync:
