@@ -168,9 +168,10 @@ covering:
 - [ ] Update code to write the new format for new documents
 - [ ] Deploy widened schema and updated code
 - [ ] Define migration using the `@convex-dev/migrations` component
-- [ ] Test with `npx convex run migrations:myMigration '{"dryRun": true}'`
-- [ ] Run migration directly with `npx convex run migrations:myMigration` and
-      monitor status
+- [ ] Dry-run each migration individually by name with
+      `npx convex run migrations:myMigration '{"dryRun": true}'`; a runner dry
+      run exercises only its first entry
+- [ ] Run the ordered runner with `npm run convex:migrate` and monitor status
 - [ ] Verify all documents are migrated
 - [ ] Update schema to require new format only
 - [ ] Clean up code that handled old format

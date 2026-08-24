@@ -32,7 +32,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          # Claude compares the PR with its base branch. Fetch all branches and
+          # history up front so it never needs an approval-gated git fetch.
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Run Claude Code Review
         uses: anthropics/claude-code-action@v1
@@ -64,6 +75,13 @@ jobs:
             Use inline comments for issues tied to specific lines. Be
             constructive and helpful in your feedback.
 
+            The full git history and node_modules are already available in the
+            runner. Before finalizing the review, run these exact verification
+            commands and report any failures:
+            - npm run test:run
+            - npm run lint
+            - npm run typecheck
+
             If a change should really live in the base-stack template (shared
             UI components, convex auth wiring, middleware, Docker/CI config,
             test setup), say so in your review and suggest commenting
@@ -74,4 +92,4 @@ jobs:
           # can lag behind.
           claude_args: |
             --model claude-sonnet-5
-            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(npm run build),Bash(npm run lint),Bash(npm run test)"
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(npm run build),Bash(npm run lint),Bash(npm run test:run),Bash(npm run typecheck)"
