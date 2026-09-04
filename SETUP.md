@@ -42,7 +42,7 @@ browser connects to) and the shared Clerk instance.
 |---|---|---|---|
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | **Next.js build** (baked into browser JS) | `next build` | Coolify **Build Variable** → Docker build arg |
 | `NEXT_PUBLIC_CONVEX_URL` | **Next.js build** (baked into browser JS) | `next build` | Coolify **Build Variable** → Docker build arg |
-| `SKIP_ENV_VALIDATION` | **Next.js build** | `next build` (Docker) | Coolify Build Variable = `true` |
+| `NEXT_PUBLIC_APP_URL` | **Next.js build** (metadata origin) | `next build` | Coolify **Build Variable** → Docker build arg |
 | `CLERK_SECRET_KEY` | **Next.js runtime** (server only) | request time | Coolify **runtime Environment Variable** |
 | `CLERK_JWT_ISSUER_DOMAIN` | **Convex deployment** | Convex verifies auth | `npx convex env set` |
 | `CLERK_WEBHOOK_SECRET` | **Convex deployment** | webhook (optional) | `npx convex env set` |
@@ -174,7 +174,7 @@ In the Coolify service, set (these do **not** come from a repo file):
 |---|---|
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `pk_live_xxx` |
 | `NEXT_PUBLIC_CONVEX_URL` | `https://<prod>.convex.cloud` |
-| `SKIP_ENV_VALIDATION` | `true` |
+| `NEXT_PUBLIC_APP_URL` | `https://your-app.com` |
 
 **Environment Variables** (runtime, server-only):
 | Key | Value |
@@ -182,7 +182,7 @@ In the Coolify service, set (these do **not** come from a repo file):
 | `CLERK_SECRET_KEY` | `sk_live_xxx` |
 
 The `Dockerfile` and `docker-compose.prod.yml` already wire the three
-`NEXT_PUBLIC_*` / `SKIP_ENV_VALIDATION` build args through to `next build`. If a
+`NEXT_PUBLIC_*` build args through to `next build`. If a
 build variable is missing, the Docker build fails fast with an explicit error.
 
 ### B6. Deploy & verify

@@ -57,7 +57,7 @@ export $(cat "$ENV_FILE" | grep -v '#' | awk '/=/ {print $1}')
 docker build \
   --build-arg NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}" \
   --build-arg NEXT_PUBLIC_CONVEX_URL="${NEXT_PUBLIC_CONVEX_URL}" \
-  --build-arg SKIP_ENV_VALIDATION=1 \
+  --build-arg NEXT_PUBLIC_APP_URL="${NEXT_PUBLIC_APP_URL:-http://localhost:3000}" \
   -t "$IMAGE_TAG" \
   .
 

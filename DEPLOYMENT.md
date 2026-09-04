@@ -11,7 +11,7 @@ The app reaches Convex from the browser (reactive), so it needs very few vars:
 **Build-time** (baked into the client bundle — must be present at `next build`):
 - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
 - `NEXT_PUBLIC_CONVEX_URL`
-- `SKIP_ENV_VALIDATION=true`
+- `NEXT_PUBLIC_APP_URL` (the deployed origin, for example `https://your-app.com`)
 
 **Runtime** (server-only):
 - `CLERK_SECRET_KEY`
