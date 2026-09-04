@@ -14,6 +14,7 @@ interface SyncRule {
   legacyDestination?: string;
   strategy: string;
   include?: string[];
+  excludedScripts?: string[];
 }
 
 interface RunSyncOptions {
@@ -378,6 +379,7 @@ describe("merge-scripts-package-json strategy", () => {
     source: "package.json",
     destination: "package.json",
     strategy: "merge-scripts-package-json",
+    excludedScripts: ["lint"],
   };
 
   const templatePackageJson = JSON.stringify(
@@ -385,6 +387,7 @@ describe("merge-scripts-package-json strategy", () => {
       private: true,
       scripts: {
         dev: "next dev --turbopack",
+        lint: "eslint .",
         "dev:all": "concurrently next convex",
         "convex:migrate": "npx convex run migrations:runMigrations",
       },
@@ -394,7 +397,7 @@ describe("merge-scripts-package-json strategy", () => {
     2
   );
 
-  it("adds template-only scripts and overwrites shared keys with template values", () => {
+  it("adds shared scripts, overwrites shared keys, and preserves excluded scripts", () => {
     const result = runSync({
       rules: [rule],
       sourceFiles: { "package.json": templatePackageJson },
@@ -404,6 +407,7 @@ describe("merge-scripts-package-json strategy", () => {
             name: "stonks",
             scripts: {
               dev: "next dev",
+              lint: "next lint",
               "app-only:task": "tsx scripts/custom.ts",
             },
             dependencies: { next: "^14.0.0", "app-only-dep": "^1.0.0" },
@@ -419,6 +423,7 @@ describe("merge-scripts-package-json strategy", () => {
       "npx convex run migrations:runMigrations"
     );
     expect(merged.scripts.dev).toBe("next dev --turbopack");
+    expect(merged.scripts.lint).toBe("next lint");
     expect(merged.scripts["app-only:task"]).toBe("tsx scripts/custom.ts");
   });
 

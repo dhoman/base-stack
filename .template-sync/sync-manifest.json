@@ -183,10 +183,11 @@
     },
     {
       "id": "package-scripts",
-      "description": "Shared npm scripts (dev:all, convex:* helpers, vitest) - merges only the scripts block of package.json, never deps or other fields",
+      "description": "Shared npm scripts (dev:all, convex:* helpers, vitest) - framework-coupled scripts stay downstream-owned",
       "source": "package.json",
       "destination": "package.json",
-      "strategy": "merge-scripts-package-json"
+      "strategy": "merge-scripts-package-json",
+      "excludedScripts": ["lint"]
     },
     {
       "id": "claude-skills",
@@ -226,6 +227,6 @@
     "skip-if-modified": "Skip if destination file differs from source",
     "rename-if-present": "Rename a legacy destination without overwriting its contents, or add the source when absent",
     "merge-env": "Add new env vars without removing existing ones",
-    "merge-scripts-package-json": "Merge only the scripts block of package.json: template wins per key, downstream-only scripts and all other fields preserved"
+    "merge-scripts-package-json": "Merge only the scripts block of package.json: template wins per key except excludedScripts; downstream-only scripts and all other fields are preserved"
   }
 }

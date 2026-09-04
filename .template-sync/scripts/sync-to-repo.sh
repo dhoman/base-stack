@@ -70,6 +70,7 @@ echo "$MANIFEST" | jq -c '.syncRules[]' | while read -r rule; do
     LEGACY_DEST=$(echo "$rule" | jq -r '.legacyDestination // empty')
     STRATEGY=$(echo "$rule" | jq -r '.strategy')
     INCLUDES=$(echo "$rule" | jq -r '.include // [] | .[]' 2>/dev/null || echo "")
+    EXCLUDED_SCRIPTS=$(echo "$rule" | jq -c '.excludedScripts // []')
 
     # Check if rule is excluded for this repo
     if is_rule_excluded "$RULE_ID"; then
@@ -258,12 +259,16 @@ echo "$MANIFEST" | jq -c '.syncRules[]' | while read -r rule; do
 
         "merge-scripts-package-json")
             # Merge only the "scripts" object of package.json: template values
-            # win for keys the template defines, downstream-only scripts and
-            # every other field (deps, name, etc.) are left untouched.
+            # win for keys the template defines unless the key is explicitly
+            # excluded. Downstream-only scripts and every other field (deps,
+            # name, etc.) are left untouched.
             if [ -f "$SOURCE_PATH" ]; then
                 if [ -f "$DEST_PATH" ]; then
-                    if ! MERGED=$(jq --slurpfile src "$SOURCE_PATH" \
-                        '.scripts = ((.scripts // {}) + ($src[0].scripts // {}))' \
+                    if ! MERGED=$(jq --argjson excluded "$EXCLUDED_SCRIPTS" \
+                        --slurpfile src "$SOURCE_PATH" \
+                        '($src[0].scripts // {}) as $template_scripts
+                        | ($excluded | map([.])) as $excluded_paths
+                        | .scripts = ((.scripts // {}) + ($template_scripts | delpaths($excluded_paths)))' \
                         "$DEST_PATH" 2>/dev/null); then
                         echo "  WARNING: Could not parse package.json, skipping: $DEST"
                         continue
