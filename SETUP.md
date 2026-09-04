@@ -21,7 +21,7 @@ Browser  ──reactive subscription──▶  Convex
    ▲                                    │  verifies JWT against
    │  Clerk session cookie              │  CLERK_JWT_ISSUER_DOMAIN
    ▼                                    ▼  (convex/auth.config.ts)
-Next.js server (middleware + auth())  Convex functions read
+Next.js server (proxy + auth())       Convex functions read
 protects routes only                  ctx.auth.getUserIdentity()
 ```
 

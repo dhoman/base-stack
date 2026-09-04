@@ -11,6 +11,7 @@ interface SyncRule {
   id: string;
   source: string;
   destination: string;
+  legacyDestination?: string;
   strategy: string;
   include?: string[];
 }
@@ -237,6 +238,48 @@ describe("skip-if-modified strategy", () => {
       sourceFiles: { "middleware.ts": "template version" },
     });
     expect(result.read("middleware.ts")).toBe("template version");
+  });
+});
+
+describe("rename-if-present strategy", () => {
+  const rule: SyncRule = {
+    id: "auth-proxy",
+    source: "proxy.ts",
+    destination: "proxy.ts",
+    legacyDestination: "middleware.ts",
+    strategy: "rename-if-present",
+  };
+
+  it("renames a customized legacy file without replacing its contents", () => {
+    const result = runSync({
+      rules: [rule],
+      sourceFiles: { "proxy.ts": "template proxy" },
+      destFiles: { "middleware.ts": "customized auth boundary" },
+    });
+
+    expect(result.exists("middleware.ts")).toBe(false);
+    expect(result.read("proxy.ts")).toBe("customized auth boundary");
+    expect(result.output).toContain("Renamed (preserved)");
+  });
+
+  it("adds the template file when neither destination exists", () => {
+    const result = runSync({
+      rules: [rule],
+      sourceFiles: { "proxy.ts": "template proxy" },
+    });
+
+    expect(result.read("proxy.ts")).toBe("template proxy");
+  });
+
+  it("preserves an existing proxy", () => {
+    const result = runSync({
+      rules: [rule],
+      sourceFiles: { "proxy.ts": "template proxy" },
+      destFiles: { "proxy.ts": "customized proxy" },
+    });
+
+    expect(result.read("proxy.ts")).toBe("customized proxy");
+    expect(result.output).toContain("Preserved (exists)");
   });
 });
 

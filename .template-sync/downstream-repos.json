@@ -33,9 +33,9 @@
       "repo": "eunomia",
       "enabled": true,
       "baseBranch": "main",
-      "excludeRules": [],
+      "excludeRules": ["auth-proxy"],
       "syncRuleOverrides": {},
-      "_comment": "AI MBA business consultant"
+      "_comment": "AI MBA business consultant; keep middleware.ts until its Next.js 16 upgrade"
     }
   ]
 }

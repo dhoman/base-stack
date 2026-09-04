@@ -97,11 +97,12 @@
       "strategy": "replace"
     },
     {
-      "id": "middleware",
-      "description": "Auth middleware (skip if modified)",
-      "source": "middleware.ts",
-      "destination": "middleware.ts",
-      "strategy": "skip-if-modified"
+      "id": "auth-proxy",
+      "description": "Next.js 16 auth proxy (preserve customized legacy middleware)",
+      "source": "proxy.ts",
+      "destination": "proxy.ts",
+      "legacyDestination": "middleware.ts",
+      "strategy": "rename-if-present"
     },
     {
       "id": "auth-login-sso-callback",
@@ -223,6 +224,7 @@
     "merge": "Add new files and update existing, never delete downstream-only files",
     "merge-add-only": "Only add new files, never update or delete",
     "skip-if-modified": "Skip if destination file differs from source",
+    "rename-if-present": "Rename a legacy destination without overwriting its contents, or add the source when absent",
     "merge-env": "Add new env vars without removing existing ones",
     "merge-scripts-package-json": "Merge only the scripts block of package.json: template wins per key, downstream-only scripts and all other fields preserved"
   }
