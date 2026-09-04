@@ -191,17 +191,17 @@
     },
     {
       "id": "claude-skills",
-      "description": "Vendored Claude agent skills (Convex guidance from get-convex/agent-skills)",
+      "description": "Seed missing vendored Claude agent skills without overwriting downstream skill sets",
       "source": ".claude/skills/",
       "destination": ".claude/skills/",
-      "strategy": "merge"
+      "strategy": "merge-add-only"
     },
     {
       "id": "skills-lockfile",
-      "description": "Lockfile pinning vendored agent skills to upstream hashes",
+      "description": "Seed the vendored agent skills lockfile only when a downstream repo does not have one",
       "source": "skills-lock.json",
       "destination": "skills-lock.json",
-      "strategy": "replace"
+      "strategy": "merge-add-only"
     },
     {
       "id": "test-readme",

@@ -425,6 +425,57 @@ describe("Eunomia sync policy", () => {
   });
 });
 
+describe("downstream agent skill ownership", () => {
+  const rulesById = new Map(
+    MANIFEST.syncRules.map((rule) => [rule.id, rule] as const)
+  );
+
+  it("adds missing template skills without overwriting downstream skills", () => {
+    const result = runSync({
+      rules: [rulesById.get("claude-skills")!],
+      sourceFiles: {
+        ".claude/skills/convex/SKILL.md": "template convex skill",
+        ".claude/skills/new-shared/SKILL.md": "new shared skill",
+      },
+      destFiles: {
+        ".claude/skills/convex/SKILL.md": "downstream convex skill",
+        ".claude/skills/app-only/SKILL.md": "app-only skill",
+      },
+    });
+
+    expect(result.read(".claude/skills/convex/SKILL.md")).toBe(
+      "downstream convex skill"
+    );
+    expect(result.read(".claude/skills/new-shared/SKILL.md")).toBe(
+      "new shared skill"
+    );
+    expect(result.read(".claude/skills/app-only/SKILL.md")).toBe(
+      "app-only skill"
+    );
+  });
+
+  it("preserves an existing downstream skills lockfile", () => {
+    const downstreamLockfile = JSON.stringify({
+      version: 1,
+      skills: {
+        "convex-app-only": { computedHash: "downstream-hash" },
+      },
+    });
+    const result = runSync({
+      rules: [rulesById.get("skills-lockfile")!],
+      sourceFiles: {
+        "skills-lock.json": JSON.stringify({
+          version: 1,
+          skills: { convex: { computedHash: "template-hash" } },
+        }),
+      },
+      destFiles: { "skills-lock.json": downstreamLockfile },
+    });
+
+    expect(result.read("skills-lock.json")).toBe(downstreamLockfile);
+  });
+});
+
 describe("merge-scripts-package-json strategy", () => {
   const rule: SyncRule = {
     id: "package-scripts",
