@@ -37,6 +37,18 @@ jobs:
         with:
           fetch-depth: 1
 
+      # The implementation agent runs in a fresh checkout. Install the same
+      # toolchain used by the other workflows before Claude starts so lint,
+      # tests, builds, and commit-time tooling do not fail with missing bins.
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.13.1'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Run Claude Code
         uses: anthropics/claude-code-action@v1
         with:
@@ -48,4 +60,4 @@ jobs:
           # PRs are worth the higher per-token cost.
           claude_args: |
             --model claude-opus-4-8
-            --allowedTools "Bash(npm run build),Bash(npm run lint),Bash(npm run test:run)"
+            --allowedTools "Bash(npm:*)"
