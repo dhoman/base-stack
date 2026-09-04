@@ -31,9 +31,11 @@ else
         if [ -f ".env.local" ]; then
             echo "Creating .env.docker from .env.local with Docker-compatible URLs..."
             cp ".env.local" "$ENV_FILE"
-            # Replace localhost/127.0.0.1 URLs with host.docker.internal
-            sed -i.bak 's|http://127\.0\.0\.1:|http://host.docker.internal:|g' "$ENV_FILE"
-            sed -i.bak 's|http://localhost:|http://host.docker.internal:|g' "$ENV_FILE"
+            # Rewrite service URLs that the container must reach on the host.
+            # NEXT_PUBLIC_APP_URL is browser-facing metadata and must keep its
+            # public localhost origin rather than host.docker.internal.
+            sed -i.bak '/^NEXT_PUBLIC_APP_URL=/! s|http://127\.0\.0\.1:|http://host.docker.internal:|g' "$ENV_FILE"
+            sed -i.bak '/^NEXT_PUBLIC_APP_URL=/! s|http://localhost:|http://host.docker.internal:|g' "$ENV_FILE"
             rm "$ENV_FILE.bak" 2>/dev/null || true
             echo "✓ Created $ENV_FILE with Docker-compatible URLs"
         else
@@ -53,11 +55,12 @@ fi
 echo "Loading environment variables from $ENV_FILE"
 export $(cat "$ENV_FILE" | grep -v '#' | awk '/=/ {print $1}')
 
-# Build Docker image with environment variables
+# Build Docker image with environment variables. NEXT_PUBLIC_APP_URL is the URL
+# used by the host browser, not a container-to-host URL.
 docker build \
   --build-arg NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}" \
   --build-arg NEXT_PUBLIC_CONVEX_URL="${NEXT_PUBLIC_CONVEX_URL}" \
-  --build-arg SKIP_ENV_VALIDATION=1 \
+  --build-arg NEXT_PUBLIC_APP_URL="${NEXT_PUBLIC_APP_URL:-http://localhost:3000}" \
   -t "$IMAGE_TAG" \
   .
 

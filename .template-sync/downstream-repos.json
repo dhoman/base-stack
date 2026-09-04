@@ -23,9 +23,9 @@
       "repo": "stonks",
       "enabled": true,
       "baseBranch": "main",
-      "excludeRules": ["dockerfile"],
+      "excludeRules": ["dockerfile", "docker-build-script", "docker-compose"],
       "syncRuleOverrides": {},
-      "_comment": "unusual whales etl thing"
+      "_comment": "unusual whales etl thing; its Docker setup is app-owned as one bundle"
     },
     {
       "name": "eunomia",

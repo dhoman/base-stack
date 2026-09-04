@@ -11,8 +11,10 @@ interface SyncRule {
   id: string;
   source: string;
   destination: string;
+  legacyDestination?: string;
   strategy: string;
   include?: string[];
+  excludedScripts?: string[];
 }
 
 interface RunSyncOptions {
@@ -240,6 +242,48 @@ describe("skip-if-modified strategy", () => {
   });
 });
 
+describe("rename-if-present strategy", () => {
+  const rule: SyncRule = {
+    id: "auth-proxy",
+    source: "proxy.ts",
+    destination: "proxy.ts",
+    legacyDestination: "middleware.ts",
+    strategy: "rename-if-present",
+  };
+
+  it("renames a customized legacy file without replacing its contents", () => {
+    const result = runSync({
+      rules: [rule],
+      sourceFiles: { "proxy.ts": "template proxy" },
+      destFiles: { "middleware.ts": "customized auth boundary" },
+    });
+
+    expect(result.exists("middleware.ts")).toBe(false);
+    expect(result.read("proxy.ts")).toBe("customized auth boundary");
+    expect(result.output).toContain("Renamed (preserved)");
+  });
+
+  it("adds the template file when neither destination exists", () => {
+    const result = runSync({
+      rules: [rule],
+      sourceFiles: { "proxy.ts": "template proxy" },
+    });
+
+    expect(result.read("proxy.ts")).toBe("template proxy");
+  });
+
+  it("preserves an existing proxy", () => {
+    const result = runSync({
+      rules: [rule],
+      sourceFiles: { "proxy.ts": "template proxy" },
+      destFiles: { "proxy.ts": "customized proxy" },
+    });
+
+    expect(result.read("proxy.ts")).toBe("customized proxy");
+    expect(result.output).toContain("Preserved (exists)");
+  });
+});
+
 describe("merge-env strategy", () => {
   const rule: SyncRule = {
     id: "env",
@@ -335,6 +379,7 @@ describe("merge-scripts-package-json strategy", () => {
     source: "package.json",
     destination: "package.json",
     strategy: "merge-scripts-package-json",
+    excludedScripts: ["lint"],
   };
 
   const templatePackageJson = JSON.stringify(
@@ -342,6 +387,7 @@ describe("merge-scripts-package-json strategy", () => {
       private: true,
       scripts: {
         dev: "next dev --turbopack",
+        lint: "eslint .",
         "dev:all": "concurrently next convex",
         "convex:migrate": "npx convex run migrations:runMigrations",
       },
@@ -351,7 +397,7 @@ describe("merge-scripts-package-json strategy", () => {
     2
   );
 
-  it("adds template-only scripts and overwrites shared keys with template values", () => {
+  it("adds shared scripts, overwrites shared keys, and preserves excluded scripts", () => {
     const result = runSync({
       rules: [rule],
       sourceFiles: { "package.json": templatePackageJson },
@@ -361,6 +407,7 @@ describe("merge-scripts-package-json strategy", () => {
             name: "stonks",
             scripts: {
               dev: "next dev",
+              lint: "next lint",
               "app-only:task": "tsx scripts/custom.ts",
             },
             dependencies: { next: "^14.0.0", "app-only-dep": "^1.0.0" },
@@ -376,6 +423,7 @@ describe("merge-scripts-package-json strategy", () => {
       "npx convex run migrations:runMigrations"
     );
     expect(merged.scripts.dev).toBe("next dev --turbopack");
+    expect(merged.scripts.lint).toBe("next lint");
     expect(merged.scripts["app-only:task"]).toBe("tsx scripts/custom.ts");
   });
 

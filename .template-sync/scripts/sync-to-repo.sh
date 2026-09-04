@@ -67,8 +67,10 @@ echo "$MANIFEST" | jq -c '.syncRules[]' | while read -r rule; do
     RULE_ID=$(echo "$rule" | jq -r '.id')
     SOURCE=$(echo "$rule" | jq -r '.source')
     DEST=$(echo "$rule" | jq -r '.destination')
+    LEGACY_DEST=$(echo "$rule" | jq -r '.legacyDestination // empty')
     STRATEGY=$(echo "$rule" | jq -r '.strategy')
     INCLUDES=$(echo "$rule" | jq -r '.include // [] | .[]' 2>/dev/null || echo "")
+    EXCLUDED_SCRIPTS=$(echo "$rule" | jq -c '.excludedScripts // []')
 
     # Check if rule is excluded for this repo
     if is_rule_excluded "$RULE_ID"; then
@@ -257,12 +259,16 @@ echo "$MANIFEST" | jq -c '.syncRules[]' | while read -r rule; do
 
         "merge-scripts-package-json")
             # Merge only the "scripts" object of package.json: template values
-            # win for keys the template defines, downstream-only scripts and
-            # every other field (deps, name, etc.) are left untouched.
+            # win for keys the template defines unless the key is explicitly
+            # excluded. Downstream-only scripts and every other field (deps,
+            # name, etc.) are left untouched.
             if [ -f "$SOURCE_PATH" ]; then
                 if [ -f "$DEST_PATH" ]; then
-                    if ! MERGED=$(jq --slurpfile src "$SOURCE_PATH" \
-                        '.scripts = ((.scripts // {}) + ($src[0].scripts // {}))' \
+                    if ! MERGED=$(jq --argjson excluded "$EXCLUDED_SCRIPTS" \
+                        --slurpfile src "$SOURCE_PATH" \
+                        '($src[0].scripts // {}) as $template_scripts
+                        | ($excluded | map([.])) as $excluded_paths
+                        | .scripts = ((.scripts // {}) + ($template_scripts | delpaths($excluded_paths)))' \
                         "$DEST_PATH" 2>/dev/null); then
                         echo "  WARNING: Could not parse package.json, skipping: $DEST"
                         continue
@@ -297,6 +303,32 @@ echo "$MANIFEST" | jq -c '.syncRules[]' | while read -r rule; do
                 echo "  Updated: $DEST"
             else
                 echo "  WARNING: Source file not found: $SOURCE_PATH"
+            fi
+            ;;
+
+        "rename-if-present")
+            # Preserve a customized legacy file while migrating its filename.
+            if [ ! -f "$SOURCE_PATH" ]; then
+                echo "  WARNING: Source file not found: $SOURCE_PATH"
+            elif [ -z "$LEGACY_DEST" ]; then
+                echo "  ERROR: [$RULE_ID] rename-if-present requires legacyDestination"
+                exit 1
+            else
+                LEGACY_DEST_PATH="$DEST_DIR/${LEGACY_DEST%/}"
+                if [ -f "$DEST_PATH" ] && [ -f "$LEGACY_DEST_PATH" ]; then
+                    echo "  ERROR: Both destination and legacy destination exist: $DEST and $LEGACY_DEST"
+                    exit 1
+                elif [ -f "$DEST_PATH" ]; then
+                    echo "  Preserved (exists): $DEST"
+                elif [ -f "$LEGACY_DEST_PATH" ]; then
+                    mkdir -p "$(dirname "$DEST_PATH")"
+                    mv "$LEGACY_DEST_PATH" "$DEST_PATH"
+                    echo "  Renamed (preserved): $LEGACY_DEST -> $DEST"
+                else
+                    mkdir -p "$(dirname "$DEST_PATH")"
+                    cp "$SOURCE_PATH" "$DEST_PATH"
+                    echo "  Added: $DEST"
+                fi
             fi
             ;;
 

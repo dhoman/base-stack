@@ -30,7 +30,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Build-time environment variables (values provided by Coolify)
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ARG NEXT_PUBLIC_CONVEX_URL
-ARG SKIP_ENV_VALIDATION
+ARG NEXT_PUBLIC_APP_URL
 
 # Validate required environment variables
 RUN if [ -z "$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY" ]; then \
@@ -39,13 +39,13 @@ RUN if [ -z "$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY" ]; then \
 RUN if [ -z "$NEXT_PUBLIC_CONVEX_URL" ]; then \
       echo "ERROR: NEXT_PUBLIC_CONVEX_URL is not set" && exit 1; \
     fi
-RUN if [ -z "$SKIP_ENV_VALIDATION" ]; then \
-      echo "ERROR: SKIP_ENV_VALIDATION is not set" && exit 1; \
+RUN if [ -z "$NEXT_PUBLIC_APP_URL" ]; then \
+      echo "ERROR: NEXT_PUBLIC_APP_URL is not set" && exit 1; \
     fi
 
 ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ENV NEXT_PUBLIC_CONVEX_URL=$NEXT_PUBLIC_CONVEX_URL
-ENV SKIP_ENV_VALIDATION=$SKIP_ENV_VALIDATION
+ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 
 RUN \
   if [ -f yarn.lock ]; then yarn run build; \

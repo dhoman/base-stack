@@ -16,7 +16,7 @@ on:
       - 'tailwind.config.ts'
       - 'postcss.config.mjs'
       - 'components.json'
-      - 'middleware.ts'
+      - 'proxy.ts'
       - '.env.example'
       - '.github/workflows/deploy.yml'
       - '.github/workflows/claude-code-review.yml'

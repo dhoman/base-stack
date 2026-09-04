@@ -83,7 +83,7 @@ jobs:
             - npm run typecheck
 
             If a change should really live in the base-stack template (shared
-            UI components, convex auth wiring, middleware, Docker/CI config,
+            UI components, Convex auth wiring, the Next.js proxy, Docker/CI config,
             test setup), say so in your review and suggest commenting
             `/upstream <what to change>` to relay it there.
 
