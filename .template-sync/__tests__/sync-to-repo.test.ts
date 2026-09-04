@@ -6,6 +6,12 @@ import os from "node:os";
 import path from "node:path";
 
 const SCRIPT = path.resolve(__dirname, "../scripts/sync-to-repo.sh");
+const MANIFEST = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, "../sync-manifest.json"), "utf8")
+) as { syncRules: SyncRule[] };
+const DOWNSTREAM_REPOS = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, "../downstream-repos.json"), "utf8")
+) as { repositories: Array<Record<string, unknown> & { repo: string }> };
 
 interface SyncRule {
   id: string;
@@ -86,9 +92,13 @@ function runSync(options: RunSyncOptions): RunSyncResult {
     })
   );
 
+  const targetRepo =
+    typeof options.repoConfig?.repo === "string"
+      ? options.repoConfig.repo
+      : "test-app";
   const output = execFileSync(
     "bash",
-    [SCRIPT, sourceDir, destDir, manifestPath, reposConfigPath, "test-app"],
+    [SCRIPT, sourceDir, destDir, manifestPath, reposConfigPath, targetRepo],
     { encoding: "utf8" }
   );
 
@@ -370,6 +380,48 @@ describe("repo-specific overrides", () => {
       repoConfig: { syncRuleOverrides: { config: { strategy: "replace" } } },
     });
     expect(result.read("config.ts")).toBe("template");
+  });
+});
+
+describe("Eunomia sync policy", () => {
+  const eunomiaConfig = DOWNSTREAM_REPOS.repositories.find(
+    (repository) => repository.repo === "eunomia"
+  );
+  const rulesById = new Map(
+    MANIFEST.syncRules.map((rule) => [rule.id, rule] as const)
+  );
+
+  it("skips the downstream-owned Tailwind configuration", () => {
+    expect(eunomiaConfig).toBeDefined();
+    const result = runSync({
+      rules: [rulesById.get("tailwind-config")!],
+      sourceFiles: { "tailwind.config.ts": "template palette" },
+      destFiles: { "tailwind.config.ts": "Eunomia palette" },
+      repoConfig: eunomiaConfig,
+    });
+
+    expect(result.read("tailwind.config.ts")).toBe("Eunomia palette");
+    expect(result.output).toContain(
+      "SKIP: [tailwind-config] excluded for eunomia"
+    );
+  });
+
+  it("preserves existing UI components while adding new shared components", () => {
+    expect(eunomiaConfig).toBeDefined();
+    const result = runSync({
+      rules: [rulesById.get("ui-components")!],
+      sourceFiles: {
+        "components/ui/button.tsx": "template button",
+        "components/ui/new-component.tsx": "new shared component",
+      },
+      destFiles: { "components/ui/button.tsx": "Eunomia button" },
+      repoConfig: eunomiaConfig,
+    });
+
+    expect(result.read("components/ui/button.tsx")).toBe("Eunomia button");
+    expect(result.read("components/ui/new-component.tsx")).toBe(
+      "new shared component"
+    );
   });
 });
 

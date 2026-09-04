@@ -33,9 +33,13 @@
       "repo": "eunomia",
       "enabled": true,
       "baseBranch": "main",
-      "excludeRules": [],
-      "syncRuleOverrides": {},
-      "_comment": "AI MBA business consultant"
+      "excludeRules": ["tailwind-config"],
+      "syncRuleOverrides": {
+        "ui-components": {
+          "strategy": "merge-add-only"
+        }
+      },
+      "_comment": "AI MBA business consultant; Tailwind and existing UI components are app-owned"
     }
   ]
 }
