@@ -81,20 +81,3 @@ export const UserButton = () => null;
 // Mock SignInButton component
 export const SignInButton = ({ children }: { children?: React.ReactNode }) =>
   children ?? null;
-
-// Setup mock for @clerk/nextjs
-export function setupClerkMock(): void {
-  vi.mock("@clerk/nextjs", () => ({
-    useUser,
-    useAuth,
-    ClerkProvider,
-    SignedIn,
-    SignedOut,
-    UserButton,
-    SignInButton,
-  }));
-
-  vi.mock("@clerk/nextjs/server", () => ({
-    auth,
-  }));
-}
