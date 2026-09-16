@@ -1,41 +1,96 @@
-name: Deploy Convex
+name: Deploy Backend
 
-# Pushes Convex schema + functions to the production deployment on merge to main.
-# The Next.js app itself is built and deployed separately by Coolify.
+# Deploys the Convex production backend whenever main changes:
+#   1. verify        - lint, typecheck, unit tests (same gate as `npm run verify`,
+#                      minus `next build`, which Coolify performs for the web app)
+#   2. deploy-convex - `npx convex deploy`, then run pending data migrations
 #
-# Required repo secret:
-#   CONVEX_DEPLOY_KEY  – a Production deploy key from the Convex dashboard
-#                        (Project → Settings → Deploy Keys)
+# This mirrors `npm run deploy:backend:prod` (see DEPLOYMENT.md). The Next.js app
+# itself is built and deployed separately by Coolify. It runs on every push to
+# main rather than on a path filter so `verify` gates every change, and because
+# Convex functions can import shared code from lib/ that lives outside convex/.
+#
+# Required repository secret:
+#   CONVEX_DEPLOY_KEY  Production deploy key (Convex dashboard ->
+#                      Project -> Settings -> Deploy Keys)
 
 on:
   push:
     branches: [main]
-    paths:
-      - 'convex/**'
-      - 'package.json'
-      - 'package-lock.json'
   workflow_dispatch:
 
+# Nothing here writes back to GitHub; the GITHUB_TOKEN only needs to check
+# out the repository.
+permissions:
+  contents: read
+
+# Deploys are ordered and never overlap. A newer push waits for the running
+# deploy to finish rather than cancelling it half-way through a migration.
+concurrency:
+  group: deploy-backend-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '24.13.1'
+
 jobs:
-  deploy-convex:
+  verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24.13.1'
-          cache: 'npm'
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
 
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test:run
+
+  deploy-convex:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check required secrets
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          if [ -z "$CONVEX_DEPLOY_KEY" ]; then
+            echo "::error::CONVEX_DEPLOY_KEY secret is not set (Convex dashboard -> Settings -> Deploy Keys)"
+            exit 1
+          fi
+
+      # Schema and functions must be live before the migrations that depend on them.
       - name: Deploy functions to Convex (production)
-        run: npx convex deploy -y
+        run: npm run deploy:convex:prod -- -y
         env:
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
 
+      # Resumable and idempotent: completed migrations are recorded by the
+      # @convex-dev/migrations component and skipped on later runs.
       - name: Run data migrations (production)
         run: npm run convex:migrate:prod
         env:
