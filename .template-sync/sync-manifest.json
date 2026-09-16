@@ -127,7 +127,7 @@
     },
     {
       "id": "workflow-deploy",
-      "description": "Deploy Convex workflow (replace - secrets live in Actions secrets, not the file; keeps downstream deploy.yml current)",
+      "description": "Deploy Backend workflow (replace - template-owned; apps customize via repo variables and npm hook scripts, never by editing the file)",
       "source": ".github/workflows/deploy.yml",
       "destination": ".github/workflows/deploy.yml",
       "strategy": "replace"

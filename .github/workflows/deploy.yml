@@ -1,42 +1,200 @@
-name: Deploy Convex
+name: Deploy Backend
 
-# Pushes Convex schema + functions to the production deployment on merge to main.
-# The Next.js app itself is built and deployed separately by Coolify.
+# Deploys the production backends whenever main changes:
+#   1. verify         - lint, typecheck, unit tests (same gate as `npm run verify`,
+#                       minus `next build`, which Coolify performs for the web app)
+#   2. deploy-convex  - `npx convex deploy`, run the app's optional
+#                       `convex:post-deploy` npm script, then run pending data
+#                       migrations
+#   3. deploy-trigger - OPT-IN. Deploys Trigger.dev tasks. Runs only when the
+#                       repository variable TRIGGER_API_URL is set; skipped
+#                       otherwise.
 #
-# Required repo secret:
-#   CONVEX_DEPLOY_KEY  – a Production deploy key from the Convex dashboard
-#                        (Project → Settings → Deploy Keys)
+# This file is owned by the base-stack template and is overwritten on every
+# template sync. Do NOT hand-edit it downstream - customize through the hooks
+# below instead. If an app truly needs a different workflow, add
+# `workflow-deploy` to its excludeRules in base-stack's downstream-repos.json.
+#
+# Customization hooks (all optional):
+#   npm script `convex:post-deploy`  Runs after `convex deploy` and before
+#                                    migrations (e.g. seed reference data).
+#   Repository variable TRIGGER_API_URL
+#                                    Enables the deploy-trigger job. The URL of
+#                                    the Trigger.dev webapp (self-hosted URL, or
+#                                    https://api.trigger.dev for cloud).
+#   Repository variable TRIGGER_REGISTRY
+#                                    Self-hosted only: the image registry the
+#                                    Trigger.dev server pulls task images from.
+#                                    When set, the job logs in to it before
+#                                    deploying.
+#
+# It mirrors `npm run deploy:backend:prod` (see DEPLOYMENT.md). It runs on every
+# push to main rather than on a path filter so `verify` gates every change, and
+# because Convex functions and Trigger.dev tasks can import shared code from
+# lib/ that lives outside convex/.
+#
+# Required repository secrets:
+#   CONVEX_DEPLOY_KEY          Production deploy key (Convex dashboard ->
+#                              Project -> Settings -> Deploy Keys)
+# Required only when TRIGGER_API_URL is set:
+#   TRIGGER_ACCESS_TOKEN       Personal access token (tr_pat_...) from the
+#                              Trigger.dev dashboard -> Account -> Personal
+#                              Access Tokens. CI has no CLI login profile, so
+#                              this replaces `--profile <name>`.
+# Required only when TRIGGER_REGISTRY is also set:
+#   TRIGGER_REGISTRY_USERNAME  Credentials for that registry (the same ones
+#   TRIGGER_REGISTRY_PASSWORD  used for `docker login` locally)
 
 on:
   push:
     branches: [main]
-    paths:
-      - 'convex/**'
-      - 'package.json'
-      - 'package-lock.json'
   workflow_dispatch:
 
+# Nothing here writes back to GitHub; the GITHUB_TOKEN only needs to check
+# out the repository.
+permissions:
+  contents: read
+
+# Deploys are ordered and never overlap. A newer push waits for the running
+# deploy to finish rather than cancelling it half-way through a migration.
+concurrency:
+  group: deploy-backend-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '24.13.1'
+
 jobs:
-  deploy-convex:
+  verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24.13.1'
-          cache: 'npm'
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
 
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test:run
+
+  deploy-convex:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check required secrets
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          if [ -z "$CONVEX_DEPLOY_KEY" ]; then
+            echo "::error::CONVEX_DEPLOY_KEY secret is not set (Convex dashboard -> Settings -> Deploy Keys)"
+            exit 1
+          fi
+
+      # Schema and functions must be live before the post-deploy hook, the
+      # migrations, and any Trigger.dev tasks that depend on them.
       - name: Deploy functions to Convex (production)
-        run: npx convex deploy -y
+        run: npm run deploy:convex:prod -- -y
         env:
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
 
+      # App hook: runs only if the app defines a `convex:post-deploy` script
+      # (e.g. seeding reference data that migrations depend on). Must be
+      # idempotent - it runs on every deploy.
+      - name: Run app post-deploy hook (production)
+        run: npm run convex:post-deploy --if-present
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+
+      # Resumable and idempotent: completed migrations are recorded by the
+      # @convex-dev/migrations component and skipped on later runs.
       - name: Run data migrations (production)
         run: npm run convex:migrate:prod
         env:
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+
+  deploy-trigger:
+    # Opt-in: only runs when the app has set the TRIGGER_API_URL repository
+    # variable (Settings -> Secrets and variables -> Actions -> Variables).
+    if: vars.TRIGGER_API_URL != ''
+    needs: deploy-convex
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TRIGGER_API_URL: ${{ vars.TRIGGER_API_URL }}
+      TRIGGER_REGISTRY: ${{ vars.TRIGGER_REGISTRY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check required secrets
+        env:
+          TRIGGER_ACCESS_TOKEN: ${{ secrets.TRIGGER_ACCESS_TOKEN }}
+          TRIGGER_REGISTRY_USERNAME: ${{ secrets.TRIGGER_REGISTRY_USERNAME }}
+          TRIGGER_REGISTRY_PASSWORD: ${{ secrets.TRIGGER_REGISTRY_PASSWORD }}
+        run: |
+          missing=""
+          [ -z "$TRIGGER_ACCESS_TOKEN" ] && missing="$missing TRIGGER_ACCESS_TOKEN"
+          if [ -n "$TRIGGER_REGISTRY" ]; then
+            [ -z "$TRIGGER_REGISTRY_USERNAME" ] && missing="$missing TRIGGER_REGISTRY_USERNAME"
+            [ -z "$TRIGGER_REGISTRY_PASSWORD" ] && missing="$missing TRIGGER_REGISTRY_PASSWORD"
+          fi
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing (see the header of this workflow)"
+            exit 1
+          fi
+
+      # Self-hosted Trigger.dev builds the task image on the machine running
+      # `deploy` and pushes it to the registry the server is configured with.
+      # Cloud Trigger.dev builds remotely, so both steps are skipped when no
+      # registry is configured.
+      - name: Set up Docker Buildx
+        if: env.TRIGGER_REGISTRY != ''
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to the Trigger.dev image registry
+        if: env.TRIGGER_REGISTRY != ''
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.TRIGGER_REGISTRY }}
+          username: ${{ secrets.TRIGGER_REGISTRY_USERNAME }}
+          password: ${{ secrets.TRIGGER_REGISTRY_PASSWORD }}
+
+      # `npx trigger.dev` resolves the CLI from the app's devDependencies, so
+      # pin `trigger.dev` there to match your server/SDK version.
+      # TRIGGER_API_URL + TRIGGER_ACCESS_TOKEN replace a local login profile.
+      - name: Deploy tasks to Trigger.dev (production)
+        run: npx trigger.dev deploy --env prod --skip-update-check
+        env:
+          TRIGGER_ACCESS_TOKEN: ${{ secrets.TRIGGER_ACCESS_TOKEN }}
