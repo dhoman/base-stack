@@ -101,3 +101,10 @@ npm run convex:migrate -- --deployment-name=dev:your-deployment-name
 
 Use [DEPLOYMENT.md](./DEPLOYMENT.md) for Docker/Coolify deployment steps.
 
+Merging to `main` runs the production backend steps automatically through the
+`Deploy Backend` GitHub Actions workflow (`.github/workflows/deploy.yml`):
+verify (lint, typecheck, tests), then deploy Convex and run migrations. The
+Next.js app is built and deployed separately by Coolify. The single secret it
+needs (`CONVEX_DEPLOY_KEY`) is listed under "Continuous deployment" in
+[Deployment](./DEPLOYMENT.md).
+

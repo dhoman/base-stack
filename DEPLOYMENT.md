@@ -48,3 +48,28 @@ Production:
 ```bash
 ./docker-build.sh production
 ```
+
+## Continuous deployment
+
+Every push to `main` (including merged pull requests) runs the
+`Deploy Backend` workflow in `.github/workflows/deploy.yml`. It performs the
+same steps as `npm run deploy:backend:prod`, in order:
+
+1. `verify` — lint, typecheck, and unit tests (the same gate as
+   `npm run verify`, minus `next build`, which Coolify performs for the web app).
+2. `deploy-convex` — `npx convex deploy`, then run pending data migrations.
+
+The Next.js app itself is built and deployed separately by Coolify. Deploys are
+serialized; a newer push waits for the running deploy to finish. The workflow
+can also be started by hand from the Actions tab.
+
+Configure this repository secret (Settings → Secrets and variables →
+Actions) before relying on it:
+
+| Secret | Value |
+| --- | --- |
+| `CONVEX_DEPLOY_KEY` | Production deploy key from the Convex dashboard (Project → Settings → Deploy Keys) |
+
+The workflow checks that `CONVEX_DEPLOY_KEY` is set before deploying and fails
+early with a clear message if it is missing. The manual commands remain valid
+for first-time setup and for deploying from a workstation.
