@@ -17,7 +17,7 @@
     "convex:migrate:prod": "npx convex run --prod migrations:runMigrations",
     "deploy:convex:prod": "npx convex deploy",
     "verify": "npm run lint && npm run typecheck && npm run test:run",
-    "deploy:backend:prod": "npm run verify && npm run deploy:convex:prod && npm run convex:migrate:prod",
+    "deploy:backend:prod": "npm run verify && npm run deploy:convex:prod && npm run convex:post-deploy --if-present && npm run convex:migrate:prod && npm run deploy:trigger:prod --if-present",
     "pre-deploy": "npm run lint && npm run build",
     "test": "vitest",
     "test:run": "vitest run",

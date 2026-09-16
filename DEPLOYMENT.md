@@ -57,19 +57,56 @@ same steps as `npm run deploy:backend:prod`, in order:
 
 1. `verify` — lint, typecheck, and unit tests (the same gate as
    `npm run verify`, minus `next build`, which Coolify performs for the web app).
-2. `deploy-convex` — `npx convex deploy`, then run pending data migrations.
+2. `deploy-convex` — `npx convex deploy`, then the app's optional
+   `convex:post-deploy` script, then pending data migrations.
+3. `deploy-trigger` — **opt-in.** Deploys Trigger.dev tasks. Skipped unless the
+   `TRIGGER_API_URL` repository variable is set (see below).
 
 The Next.js app itself is built and deployed separately by Coolify. Deploys are
 serialized; a newer push waits for the running deploy to finish. The workflow
 can also be started by hand from the Actions tab.
 
-Configure this repository secret (Settings → Secrets and variables →
-Actions) before relying on it:
+### The workflow file is template-owned
 
-| Secret | Value |
-| --- | --- |
-| `CONVEX_DEPLOY_KEY` | Production deploy key from the Convex dashboard (Project → Settings → Deploy Keys) |
+`deploy.yml` is synced from the base-stack template with the `replace`
+strategy: every template sync overwrites it. **Do not hand-edit it in an app.**
+Customize it through the hooks below instead, so the file stays identical across
+apps and template improvements keep flowing. An app that genuinely needs a
+different workflow should add `workflow-deploy` to its `excludeRules` in
+base-stack's `downstream-repos.json`.
 
-The workflow checks that `CONVEX_DEPLOY_KEY` is set before deploying and fails
-early with a clear message if it is missing. The manual commands remain valid
-for first-time setup and for deploying from a workstation.
+### Customization hooks
+
+| Hook | Kind | Effect |
+| --- | --- | --- |
+| `convex:post-deploy` | npm script | Runs after `convex deploy` and before migrations, in CI and in `deploy:backend:prod`. Use it for idempotent seeding of reference data that migrations depend on. |
+| `deploy:trigger:prod` | npm script | Local-only counterpart to the CI Trigger job, run by `deploy:backend:prod` when defined (for example `npx trigger.dev deploy --env prod --profile my-server`). CI does not use it. |
+| `TRIGGER_API_URL` | repository variable | Enables the `deploy-trigger` job. The Trigger.dev webapp URL: your self-hosted URL, or `https://api.trigger.dev` for cloud. |
+| `TRIGGER_REGISTRY` | repository variable | Self-hosted Trigger.dev only: the image registry the server pulls task images from. When set, CI logs in to it before deploying. |
+
+Repository variables live under Settings → Secrets and variables → Actions →
+Variables. Both scripts are optional; the workflow and `deploy:backend:prod`
+skip them when they are not defined.
+
+### Secrets
+
+Configure these repository secrets (Settings → Secrets and variables →
+Actions → Secrets) before relying on the workflow. It checks the ones it needs
+and fails early with a clear message if any is missing.
+
+| Secret | Needed when | Value |
+| --- | --- | --- |
+| `CONVEX_DEPLOY_KEY` | always | Production deploy key from the Convex dashboard (Project → Settings → Deploy Keys) |
+| `TRIGGER_ACCESS_TOKEN` | `TRIGGER_API_URL` is set | Personal access token (`tr_pat_...`) from the Trigger.dev dashboard (Account → Personal Access Tokens). Replaces a local CLI login profile. |
+| `TRIGGER_REGISTRY_USERNAME` | `TRIGGER_REGISTRY` is set | Username for that registry |
+| `TRIGGER_REGISTRY_PASSWORD` | `TRIGGER_REGISTRY` is set | Password or token for that registry |
+
+### Trigger.dev CLI version
+
+The CI job runs `npx trigger.dev deploy`, which resolves the CLI from the app's
+`devDependencies`. Pin `trigger.dev` there at the version that matches your
+`@trigger.dev/sdk` and, for self-hosted, your server. Without a pin `npx`
+fetches the latest release.
+
+The manual commands remain valid for first-time setup and for deploying from a
+workstation.

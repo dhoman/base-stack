@@ -103,8 +103,9 @@ Use [DEPLOYMENT.md](./DEPLOYMENT.md) for Docker/Coolify deployment steps.
 
 Merging to `main` runs the production backend steps automatically through the
 `Deploy Backend` GitHub Actions workflow (`.github/workflows/deploy.yml`):
-verify (lint, typecheck, tests), then deploy Convex and run migrations. The
-Next.js app is built and deployed separately by Coolify. The single secret it
-needs (`CONVEX_DEPLOY_KEY`) is listed under "Continuous deployment" in
-[Deployment](./DEPLOYMENT.md).
+verify (lint, typecheck, tests), deploy Convex and run migrations, and
+optionally deploy Trigger.dev tasks. The Next.js app is built and deployed
+separately by Coolify. The workflow file is template-owned; apps customize it
+through npm hook scripts and repository variables, documented under
+"Continuous deployment" in [Deployment](./DEPLOYMENT.md).
 
