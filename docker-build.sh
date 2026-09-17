@@ -1,4 +1,35 @@
 #!/bin/bash
+#
+# Build the standalone Next.js Docker image from the root Dockerfile.
+#
+#   ./docker-build.sh              # local test image from .env.docker
+#   ./docker-build.sh production   # self-hosted prod image from .env.production
+#
+# This script is for building the image yourself (local testing, or Docker
+# without Coolify). Coolify builds the same Dockerfile on its own and does NOT
+# run this script or read .env.production: set the values below in the Coolify
+# UI instead (Build Variables + Environment Variables). See DEPLOYMENT.md.
+#
+# Variables and where they go:
+#   Build args (baked into the browser bundle by `next build`; the Dockerfile
+#   fails the build if any is empty). Must match the ARGs in the Dockerfile
+#   and the `args:` block in docker-compose.prod.yml:
+#     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+#     NEXT_PUBLIC_CONVEX_URL
+#     NEXT_PUBLIC_APP_URL
+#   Runtime, server-only (passed to `docker run`, never baked in):
+#     CLERK_SECRET_KEY
+#     TRIGGER_API_URL, TRIGGER_SECRET_KEY, TRIGGER_WEBHOOK_SECRET
+#       (only for apps that call Trigger.dev from Next.js server code)
+#   Not for this container at all: CLERK_JWT_ISSUER_DOMAIN, CLERK_WEBHOOK_SECRET
+#   and provider keys used by Convex functions live on the Convex deployment
+#   (`npx convex env set`); Trigger.dev task variables live in the Trigger.dev
+#   dashboard; CONVEX_DEPLOY_KEY and TRIGGER_ACCESS_TOKEN are GitHub Actions
+#   secrets. See .env.example for the full map.
+#
+# This file is template-owned (base-stack sync rule `docker-build-script`,
+# strategy `replace`). Apps that need a different build should exclude that
+# rule in downstream-repos.json rather than editing this copy.
 
 # Default to local if no parameter provided
 ENV=${1:-local}
@@ -25,17 +56,22 @@ else
     ENV_FILE=".env.docker"
     IMAGE_TAG="${PROJECT_NAME}-docker"
     echo "Building Docker image for local testing..."
-    
+
     # Auto-generate .env.docker if it doesn't exist
     if [ ! -f "$ENV_FILE" ]; then
         if [ -f ".env.local" ]; then
             echo "Creating .env.docker from .env.local with Docker-compatible URLs..."
             cp ".env.local" "$ENV_FILE"
-            # Rewrite service URLs that the container must reach on the host.
-            # NEXT_PUBLIC_APP_URL is browser-facing metadata and must keep its
-            # public localhost origin rather than host.docker.internal.
-            sed -i.bak '/^NEXT_PUBLIC_APP_URL=/! s|http://127\.0\.0\.1:|http://host.docker.internal:|g' "$ENV_FILE"
-            sed -i.bak '/^NEXT_PUBLIC_APP_URL=/! s|http://localhost:|http://host.docker.internal:|g' "$ENV_FILE"
+            # Rewrite localhost URLs that the *container* must reach on the
+            # host (server-only values such as a self-hosted TRIGGER_API_URL
+            # or CONVEX_URL pointing at `convex dev --local`).
+            #
+            # NEXT_PUBLIC_* values are left alone: they are baked into the
+            # browser bundle and resolved by the browser on the host, where
+            # host.docker.internal does not exist. With a hosted Convex dev
+            # deployment (https://<name>.convex.cloud) nothing is rewritten.
+            sed -i.bak '/^NEXT_PUBLIC_/! s|http://127\.0\.0\.1:|http://host.docker.internal:|g' "$ENV_FILE"
+            sed -i.bak '/^NEXT_PUBLIC_/! s|http://localhost:|http://host.docker.internal:|g' "$ENV_FILE"
             rm "$ENV_FILE.bak" 2>/dev/null || true
             echo "✓ Created $ENV_FILE with Docker-compatible URLs"
         else
@@ -51,12 +87,27 @@ if [ ! -f "$ENV_FILE" ]; then
     exit 1
 fi
 
-# Load environment variables from the appropriate file
+# Load environment variables from the appropriate file. Only `NAME=value`
+# lines are exported; comments (including the documentation-only entries
+# copied from .env.example) and blank lines are ignored.
 echo "Loading environment variables from $ENV_FILE"
-export $(cat "$ENV_FILE" | grep -v '#' | awk '/=/ {print $1}')
+while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in
+        [A-Za-z_]*=*) export "${line%%=*}=${line#*=}" ;;
+    esac
+done < "$ENV_FILE"
 
-# Build Docker image with environment variables. NEXT_PUBLIC_APP_URL is the URL
-# used by the host browser, not a container-to-host URL.
+# Fail early with the same message the Dockerfile would give, before pulling
+# base images.
+for var in NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY NEXT_PUBLIC_CONVEX_URL; do
+    if [ -z "${!var}" ]; then
+        echo "ERROR: $var is not set in $ENV_FILE (required build arg)"
+        exit 1
+    fi
+done
+
+# Build Docker image with the three build args. NEXT_PUBLIC_APP_URL is the
+# origin the host browser uses, not a container-to-host URL.
 docker build \
   --build-arg NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}" \
   --build-arg NEXT_PUBLIC_CONVEX_URL="${NEXT_PUBLIC_CONVEX_URL}" \
@@ -72,12 +123,16 @@ if [ $? -eq 0 ]; then
     echo "  -e CLERK_SECRET_KEY=\"\${CLERK_SECRET_KEY}\" \\"
     echo "  $IMAGE_TAG"
     echo ""
+    echo "Apps that call Trigger.dev from Next.js server code also need"
+    echo "  -e TRIGGER_API_URL=... -e TRIGGER_SECRET_KEY=... (and TRIGGER_WEBHOOK_SECRET"
+    echo "  if the app exposes a Trigger.dev alert webhook)."
+    echo ""
     echo "Or run: docker run --env-file $ENV_FILE -p 3000:3000 $IMAGE_TAG"
     echo ""
-    echo "Note: the NEXT_PUBLIC_* values were baked in at build time. AI-provider"
-    echo "keys, CLERK_JWT_ISSUER_DOMAIN, and CLERK_WEBHOOK_SECRET are read by Convex"
-    echo "functions, so set them on the Convex deployment (npx convex env set),"
-    echo "not on this container. See DEPLOYMENT.md."
+    echo "Note: the NEXT_PUBLIC_* values were baked in at build time; change them"
+    echo "by rebuilding. CLERK_JWT_ISSUER_DOMAIN, CLERK_WEBHOOK_SECRET, and provider"
+    echo "keys are read by Convex functions, so set them on the Convex deployment"
+    echo "(npx convex env set), not on this container. See DEPLOYMENT.md."
 else
     echo "Build failed!"
     exit 1

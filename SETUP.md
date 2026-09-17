@@ -101,7 +101,6 @@ npx convex env set CLERK_JWT_ISSUER_DOMAIN https://your-subdomain.clerk.accounts
 ```bash
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_xxx
 CLERK_SECRET_KEY=sk_test_xxx
-CLERK_DOMAIN=your-subdomain.clerk.accounts.dev
 
 # Written by `npx convex dev`:
 CONVEX_DEPLOYMENT=dev:your-deployment
