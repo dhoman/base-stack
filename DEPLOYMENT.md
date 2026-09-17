@@ -26,7 +26,11 @@ used by app code (the server-side Convex client was removed).
 > `.env.production` file is **not** read by Coolify — and `NEXT_PUBLIC_*` set only
 > at runtime will not reach the browser (rebuild required to change them).
 
-## Docker Compose (self-hosted, non-Coolify)
+## Docker Compose (local test of a production build)
+
+`docker-compose.prod.yml` exists to run a production build locally with real
+values. Coolify does not use it: every app from this template deploys with the
+Dockerfile build pack (see [SETUP.md → B5](./SETUP.md)).
 
 ```bash
 cp .env.example .env.production

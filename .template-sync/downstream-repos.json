@@ -23,9 +23,9 @@
       "repo": "stonks",
       "enabled": true,
       "baseBranch": "main",
-      "excludeRules": ["docker-compose"],
+      "excludeRules": [],
       "syncRuleOverrides": {},
-      "_comment": "unusual whales etl thing; docker-compose.prod.yml is app-owned (Coolify compose build pack + Trigger.dev runtime vars)"
+      "_comment": "unusual whales etl thing; all Docker files are template-owned (Coolify uses the Dockerfile build pack, compose is local-test only)"
     },
     {
       "name": "eunomia",

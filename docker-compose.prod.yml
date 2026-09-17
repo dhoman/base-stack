@@ -1,3 +1,23 @@
+# docker-compose.prod.yml
+#
+# Purpose: test a production build locally with production values. This is
+# NOT the production deploy path. Every app built from this template
+# (base-stack, stonks, eunomia) is deployed on Coolify with the Dockerfile
+# build pack, which builds the repository Dockerfile and takes its Build
+# Variables and Environment Variables from the Coolify UI. Coolify never reads
+# this file, and no GitHub workflow uses it either.
+#
+# Usage:
+#   cp .env.example .env.production   # fill in real values; the file is gitignored
+#   docker compose -f docker-compose.prod.yml up --build
+#
+# `env_file` passes every variable in .env.production into the container, so
+# app-specific runtime variables (for example Trigger.dev keys) need no entry
+# here.
+#
+# This file is template-owned (base-stack sync rule `docker-compose`, strategy
+# `replace`). Downstream apps receive it verbatim on every template sync.
+
 services:
   web:
     build:
