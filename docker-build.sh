@@ -67,17 +67,17 @@ docker build \
 if [ $? -eq 0 ]; then
     echo "Build complete!"
     echo ""
-    echo "Run with runtime environment variables:"
+    echo "Run with the server-only runtime variable(s):"
     echo "docker run -p 3000:3000 \\"
     echo "  -e CLERK_SECRET_KEY=\"\${CLERK_SECRET_KEY}\" \\"
-    echo "  -e CONVEX_URL=\"\${CONVEX_URL}\" \\"
-    echo "  -e ANTHROPIC_API_KEY=\"\${ANTHROPIC_API_KEY}\" \\"
-    echo "  -e PERPLEXITY_API_KEY=\"\${PERPLEXITY_API_KEY}\" \\"
-    echo "  -e OPENAI_API_KEY=\"\${OPENAI_API_KEY}\" \\"
-    echo "  -e GOOGLE_API_KEY=\"\${GOOGLE_API_KEY}\" \\"
     echo "  $IMAGE_TAG"
     echo ""
     echo "Or run: docker run --env-file $ENV_FILE -p 3000:3000 $IMAGE_TAG"
+    echo ""
+    echo "Note: the NEXT_PUBLIC_* values were baked in at build time. AI-provider"
+    echo "keys, CLERK_JWT_ISSUER_DOMAIN, and CLERK_WEBHOOK_SECRET are read by Convex"
+    echo "functions, so set them on the Convex deployment (npx convex env set),"
+    echo "not on this container. See DEPLOYMENT.md."
 else
     echo "Build failed!"
     exit 1
