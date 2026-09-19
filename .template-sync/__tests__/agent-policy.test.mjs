@@ -260,7 +260,7 @@ describe("template-sync integration", () => {
 
   it("triggers distribution and validation for every agent source", () => {
     const workflow = fs.readFileSync(path.join(root, ".github/workflows/template-sync.yml"), "utf8");
-    for (const trigger of ["'.agent-policy/**'", "'.agents/skills/**'", "'.claude/skills/**'", "'AGENTS.md'", "'CLAUDE.md'"]) expect(workflow).toContain(trigger);
+    for (const trigger of ["'.agent-policy/**'", "'.agents/skills/**'", "'.claude/skills/**'", "'.greptile/**'", "'AGENTS.md'", "'CLAUDE.md'"]) expect(workflow).toContain(trigger);
     expect(workflow).toContain("npm run agents:check");
     const manifest = JSON.parse(fs.readFileSync(path.join(root, ".template-sync/sync-manifest.json"), "utf8"));
     expect(manifest.syncRules[0].strategy).toBe("managed-agent-policy");

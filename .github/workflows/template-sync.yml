@@ -30,6 +30,7 @@ on:
       - '.claude/skills/**'
       - '.agents/skills/**'
       - '.agent-policy/**'
+      - '.greptile/**'
       - 'AGENTS.md'
       - 'CLAUDE.md'
       - '.github/workflows/template-sync.yml'

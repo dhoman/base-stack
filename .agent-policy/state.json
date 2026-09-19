@@ -3,17 +3,17 @@
   "profile": "base-stack",
   "documents": {
     "AGENTS.md": {
-      "common": "319f6258130e51ab8aa8e0dd4fd640cfc81c6b174c812b77d66f326b61846015",
+      "common": "96992c480dc18f2c831906169c82d13e1ed18f1ed7e0df0c31ca4e2cd5002db0",
       "base-stack": "afa8d88f0b146744637d2845f1f050b587c478eefd2d681a022d9d4eaeeff0ec"
     },
     "CLAUDE.md": {
-      "common": "319f6258130e51ab8aa8e0dd4fd640cfc81c6b174c812b77d66f326b61846015",
+      "common": "96992c480dc18f2c831906169c82d13e1ed18f1ed7e0df0c31ca4e2cd5002db0",
       "base-stack": "afa8d88f0b146744637d2845f1f050b587c478eefd2d681a022d9d4eaeeff0ec"
     }
   },
   "files": {
     ".agent-policy/sources.lock.json": "b79a74d00bc9a6a65238b01c1da4b285b922a6420c49414ee2852bb4b5622dc7",
-    ".agent-policy/common.md": "063a27797f348cd2bd38ba2b08cb298c570a25164d1362a491fc65d8efcf0605",
+    ".agent-policy/common.md": "dfae31a67fe6f99b5454487d5293afe09386079b39bb71ae93dbe9e751368a13",
     ".agent-policy/base-stack.md": "5aa799a63c68961f72cd0900112c7a3c820d9508041176a71bb6f17b9f73acc0",
     ".agent-policy/upstream/workflow.md": "c2668ca6bc3ddc7916a696cd14eb31ecceca27ae8f940caee4b21f00df268dde",
     ".agents/skills/before-and-after/LICENSE": "e328fb0674dec4c1640fa17dbdb6834324dd53ec9ea43439e13e01e8b2598847",
@@ -58,7 +58,7 @@
     ".claude/skills/unslop/LICENSE": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
     ".agents/skills/unslop/SKILL.md": "c861ee8c94debe24e28fe3f7d567883ed95ad9741fb8a4227fe217db8667fa78",
     ".claude/skills/unslop/SKILL.md": "c861ee8c94debe24e28fe3f7d567883ed95ad9741fb8a4227fe217db8667fa78",
-    ".agent-policy/README.md": "cc2c8d08c8b4a5ec2be12dd8a29a108723d9ca9e303feb027d6fdfdc0b760081"
+    ".agent-policy/README.md": "eaed706bbe66635f8058beec0ff8565b8a36afcb92ac81a6f810822612c4d537"
   },
   "modes": {
     ".agent-policy/sources.lock.json": 420,

@@ -1,0 +1,6 @@
+{
+  "autoReview": ["open"],
+  "triggerOnDrafts": false,
+  "commentTypes": ["logic", "syntax"],
+  "statusCheck": true
+}
