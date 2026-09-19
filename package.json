@@ -23,7 +23,10 @@
     "test:run": "vitest run",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "agents:sync": "node .template-sync/scripts/sync-agent-policy.mjs",
+    "agents:check": "node .template-sync/scripts/sync-agent-policy.mjs --check",
+    "agents:vendor": "node .template-sync/scripts/vendor-agent-skills.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.39.6",

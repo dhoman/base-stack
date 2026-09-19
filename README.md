@@ -96,6 +96,18 @@ npm run convex:migrate -- --deployment-name=dev:your-deployment-name
   stays in the schema only because Convex will not accept a schema omitting a table
   that still holds rows; drop it once those rows are deleted.
 
+## Shared agent instructions
+
+Edit `.agent-policy/common.md` for shared workflow or `.agent-policy/base-stack.md`
+for stack conventions, then run `npm run agents:sync` and `npm run agents:check`.
+Each app keeps its own instructions outside the managed sections of `AGENTS.md`
+and `CLAUDE.md`. The seven imported workflow skills stay unchanged and pinned to
+their upstream commit.
+
+See the [agent policy guide](./.agent-policy/README.md) for downstream profiles,
+migration previews, updating skills, and keeping repository and global unslop
+separate.
+
 ## Production
 
 Use [DEPLOYMENT.md](./DEPLOYMENT.md) for Docker/Coolify deployment steps.
@@ -107,4 +119,3 @@ optionally deploy Trigger.dev tasks. The Next.js app is built and deployed
 separately by Coolify. The workflow file is template-owned; apps customize it
 through npm hook scripts and repository variables, documented under
 "Continuous deployment" in [Deployment](./DEPLOYMENT.md).
-

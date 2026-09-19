@@ -1,23 +1,85 @@
-# CLAUDE.md - Base Stack Coding Guidelines
+<!-- managed:common:start -->
+## Shared engineering workflow
 
-## Build Commands
-- `npm run dev` - Run Next.js dev server (Next.js only)
-- `npm run dev:all` - Run Next.js + the Convex dev watcher together (preferred)
-- `npm run build` - Build for production
-- `npm run start` - Start production server
-- `npm run lint` - Run ESLint checks
-- `npm run test:run` - Run the Vitest suite once
+These defaults come from Base Stack's `.agent-policy/common.md`. App-specific
+instructions and explicit exceptions below refine them. Edit shared defaults in
+Base Stack and distribute them through template-sync; do not edit managed blocks.
 
-## Code Style Guidelines
-- **TypeScript**: Strict types enabled. Use explicit return types for functions.
-- **File Structure**: Follow Next.js App Router conventions
-- **Imports**: Group imports: 1) React/Next.js, 2) External libraries, 3) Components, 4) Utils
-- **Component Naming**: PascalCase for components, camelCase for functions/variables
-- **Error Handling**: Use try/catch blocks with appropriate error messages
-- **CSS**: Use Tailwind utility classes with shadcn/ui components
-- **Component Structure**: Prefer small, focused components with clear responsibilities
-- **Formatting**: Implicit - uses ESLint/Next.js defaults
-- **Auth**: Clerk for auth. The browser subscribes to Convex directly (reactive `useQuery`/`useMutation`) authenticated by a Clerk JWT (the `convex` JWT template). Convex functions derive the user via `ctx.auth.getUserIdentity()` — never accept a `userId` as a client argument. The Next.js server layer (proxy + `auth()`) only guards routes.
-- **Convex**: Backend/data lives in `convex/`. Queries/mutations use `query`/`mutation` from `./_generated/server`. Schema + indexes in `convex/schema.ts`; data migrations in `convex/migrations.ts`. Auth trust is configured in `convex/auth.config.ts` via the `CLERK_JWT_ISSUER_DOMAIN` deployment env var. See [SETUP.md](./SETUP.md).
-- **Path Aliases**: Use @ prefix for imports (@/components, @/lib, @/convex, etc.)
-- **UI Components**: Use shadcn/ui components with New York style variant
+- Keep work limited to the requested task. Research and planning do not imply code
+  changes, commits, publishing evidence, or opening a PR.
+- For implementation, use a task branch and an isolated checkout when concurrent
+  work requires it. Reuse the current task's Codex-, Claude-, or Cursor-managed
+  worktree instead of creating another. Never modify another task's uncommitted
+  work. Follow the repository's branch conventions; Codex uses `codex/` by default.
+- Check overlapping changes before editing. Resolve routine overlap when ownership
+  is clear; ask only when proceeding would disturb someone else's work.
+- Run the app's documented checks appropriate to the change. Verify behavior and
+  report actual results, including anything that could not be tested. Capture the
+  old failure before a fix when useful. UI changes may need visual evidence;
+  backend changes may need tests, output comparisons, or measured results.
+- Keep dev-server ports and database deployments distinct across tasks. A Git
+  worktree does not isolate external services.
+- When delivering a PR, explain the change, validation, and remaining limitations.
+  Use the repo's configured base branch. Do not merge unless asked.
+
+## Repository skill routing
+
+The skills below are unmodified copies from `michaelshimeles/skills`, pinned in
+`.agent-policy/sources.lock.json`. Use the paths under **this repository's**
+`.agents/skills/` to select them. `.claude/skills/` contains generated copies.
+These repository defaults determine when a workflow applies; a vendored skill
+does not expand the user's request or authorize additional external actions.
+
+| Skill | When to use it here |
+| --- | --- |
+| `new-feature` | Starting implementation that needs a new task checkout. Reuse an existing task worktree and its assigned branch. |
+| `code-structure` | Extracting repeated operational logic. Preserve the app's framework and transaction boundaries. |
+| `evidence-driven-testing` | Verifying behavior with reproducible evidence. Choose UI recording, headless checks, or non-UI output to fit the change. |
+| `before-and-after` | Comparing visible UI behavior. Establish the before/after environments and evidence destination before uploading. |
+| `greploop` | Delivering a PR when the app explicitly opts into Greptile and the integration is available. Keep the iteration limit bounded. |
+| `greploop-apps` | The same opt-in review workflow when Greptile rejects the PR's file count. |
+| `unslop` | Editing text written for people. Load `.agents/skills/unslop/SKILL.md` from this repository. |
+
+If a global skill has the same name, use the repository path above for this
+project. Do not remove, disable, or modify the user's global skill. Other repos
+continue to use their own or global skills. Do not assume duplicate skill names
+automatically override or merge.
+
+Greptile and public evidence uploads are not default requirements. Use the app's
+chosen review tools and evidence destinations. Preserve the vendored skill files;
+put repository-specific workflow decisions in the app-owned instructions below.
+<!-- managed:common:end -->
+
+<!-- managed:base-stack:start -->
+## Base Stack conventions
+
+- Use strict TypeScript with explicit function return types. Follow Next.js App
+  Router conventions. Group imports as React/Next.js, external libraries,
+  components, then utilities. Use `@/` path aliases.
+- Use PascalCase component names and camelCase functions and variables. Prefer
+  small components with clear responsibilities. Use the repository's ESLint rules.
+- Use Tailwind utilities and shadcn/ui components with the New York variant.
+- Handle recoverable failures with appropriate error messages; do not swallow
+  exceptions or add redundant try/catch blocks.
+- Clerk authenticates the browser's direct Convex subscriptions and mutations
+  using the `convex` JWT template. Convex derives the caller from the verified
+  identity; never trust a client-provided user ID as the authenticated caller.
+  Prefer the app's existing auth helpers where present.
+- The Next.js proxy and `auth()` guard routes. Enforce data authorization in
+  Convex as well. `CLERK_JWT_ISSUER_DOMAIN` configures the trusted issuer.
+- Backend code lives in `convex/`, schema and indexes in `convex/schema.ts`, and
+  migrations in `convex/migrations.ts`. Use the generated server wrappers and
+  preserve query, mutation, and action boundaries. Generic service-layer advice
+  must not move transactional database work into actions or bypass auth helpers.
+- When working on Convex, read `convex/_generated/ai/guidelines.md` if present and
+  the app's relevant Convex instructions and skills. Do not edit generated files.
+- Read the app's setup documentation and `package.json` for its commands and
+  environment. App-specific architecture, auth helpers, and explicit exceptions
+  below refine these shared conventions.
+<!-- managed:base-stack:end -->
+
+# Base Stack Claude instructions
+
+Read `AGENTS.md` for Base Stack's commands, checks, template ownership, and app
+architecture. The shared sections above are generated from the same policy for
+both agents. Keep Claude-specific additions below this text.

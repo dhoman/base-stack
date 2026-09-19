@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "repository": "michaelshimeles/skills",
+  "commit": "4b72f46b045e6fef52e6a98d4c162dd309826aed",
+  "references": {
+    ".agent-policy/upstream/workflow.md": "c2668ca6bc3ddc7916a696cd14eb31ecceca27ae8f940caee4b21f00df268dde"
+  },
+  "skills": {
+    "before-and-after": {
+      "path": "before-and-after",
+      "files": {
+        "LICENSE": "e328fb0674dec4c1640fa17dbdb6834324dd53ec9ea43439e13e01e8b2598847",
+        "SKILL.md": "41d60332de835850db0834070d0bfe939778b1f3aa273e708581dcd60394b8ee",
+        "scripts/adapters/0x0st.sh": "41f7332528c8bed5aef244a852343e4ad74dba29438044e2a3cf0aaa00729a2b",
+        "scripts/adapters/blob.sh": "2f1eb23d5ceefb12a997d68ccdb04ffa0deff77f31187cf3af5442caf91eb815",
+        "scripts/adapters/gist.sh": "3b595606b308c625adbd16b95e72fd1999a1c2d42ad8e00fc7270bc5600bc374",
+        "scripts/capture.sh": "d13c99cf25adfb6f761b8f8b994e3298a893a783e027d042bad724b01949cbf7",
+        "scripts/upload-and-copy.sh": "e23be6b5b3ac2c6635f9cf702326382ac81b797e56687e3d473090567423e472"
+      },
+      "modes": {
+        "LICENSE": 420,
+        "SKILL.md": 420,
+        "scripts/adapters/0x0st.sh": 493,
+        "scripts/adapters/blob.sh": 493,
+        "scripts/adapters/gist.sh": 493,
+        "scripts/capture.sh": 493,
+        "scripts/upload-and-copy.sh": 493
+      }
+    },
+    "code-structure": {
+      "path": "code-structure",
+      "files": {
+        "SKILL.md": "181ee2eab452ed87903b62709ea96ac65a674b5466823c1a107e9a19ebb0d0fa"
+      },
+      "modes": {
+        "SKILL.md": 420
+      }
+    },
+    "evidence-driven-testing": {
+      "path": "evidence-driven-testing",
+      "files": {
+        "SKILL.md": "690ab930e34ecc16a499b090e93261ad66bd0ae7153c5d3354f15b29e2405ff5",
+        "scripts/evidence.py": "d246b499991d495bf2f972f852d2dae0851b5bff2b5a64347f610242808ae8eb"
+      },
+      "modes": {
+        "SKILL.md": 420,
+        "scripts/evidence.py": 493
+      }
+    },
+    "greploop-apps": {
+      "path": "greploop-apps",
+      "files": {
+        "LICENSE": "b5005f09527f9533812a206cefe6ff5f71e5cdc0ae644750a3b1c71901c89ddd",
+        "SKILL.md": "5bf10a11d1d9a6d09cc4237959e654f1243319da92df2e47b44d1b5c8ffb2319",
+        "references/gitlab-api.md": "202c1b98745d42df914412fa16b4bfd942c5b298ec7a4302cf57696df90da7d1",
+        "references/graphql-queries.md": "99a689cf5318332316353a3fe2e68d5f6096f9c48b6428ca5ddf434ee5c75a42"
+      },
+      "modes": {
+        "LICENSE": 420,
+        "SKILL.md": 420,
+        "references/gitlab-api.md": 420,
+        "references/graphql-queries.md": 420
+      }
+    },
+    "greploop": {
+      "path": "greploop",
+      "files": {
+        "LICENSE": "b5005f09527f9533812a206cefe6ff5f71e5cdc0ae644750a3b1c71901c89ddd",
+        "SKILL.md": "fdffa8b4caefd8d245a9b17163dd7c67327c8b84e93b4d73f44caff7e5ea1000",
+        "references/gitlab-api.md": "56ed1f30b4a5fe8c3286503505de1d4f9704f361ed158c162a0027c6bbbd2c80",
+        "references/graphql-queries.md": "99a689cf5318332316353a3fe2e68d5f6096f9c48b6428ca5ddf434ee5c75a42"
+      },
+      "modes": {
+        "LICENSE": 420,
+        "SKILL.md": 420,
+        "references/gitlab-api.md": 420,
+        "references/graphql-queries.md": 420
+      }
+    },
+    "new-feature": {
+      "path": "new-feature",
+      "files": {
+        "SKILL.md": "8ec3b6ae1d9190458fe6503fe0ddc4af92277e19899176c85bbc5016e01f9c35"
+      },
+      "modes": {
+        "SKILL.md": 420
+      }
+    },
+    "unslop": {
+      "path": "unslop",
+      "files": {
+        "LICENSE": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
+        "SKILL.md": "c861ee8c94debe24e28fe3f7d567883ed95ad9741fb8a4227fe217db8667fa78"
+      },
+      "modes": {
+        "LICENSE": 420,
+        "SKILL.md": 420
+      }
+    }
+  }
+}

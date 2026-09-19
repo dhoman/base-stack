@@ -3,6 +3,17 @@
   "description": "Defines files and directories to sync from base-stack template to downstream repos",
   "syncRules": [
     {
+      "id": "agent-policy",
+      "description": "Update shared instruction blocks and pinned workflow skills while preserving app-owned content",
+      "source": ".agent-policy/",
+      "destination": ".agent-policy/",
+      "strategy": "managed-agent-policy",
+      "profiles": [
+        "base-stack",
+        "agents-only"
+      ]
+    },
+    {
       "id": "ui-components",
       "description": "Shadcn UI components",
       "source": "components/ui/",
@@ -187,14 +198,51 @@
       "source": "package.json",
       "destination": "package.json",
       "strategy": "merge-scripts-package-json",
-      "excludedScripts": ["lint"]
+      "excludedScripts": [
+        "lint",
+        "agents:sync",
+        "agents:check",
+        "agents:vendor"
+      ]
     },
     {
       "id": "claude-skills",
-      "description": "Seed missing vendored Claude agent skills without overwriting downstream skill sets",
+      "description": "Seed missing legacy Convex skill files; workflow skills belong exclusively to agent-policy",
       "source": ".claude/skills/",
       "destination": ".claude/skills/",
-      "strategy": "merge-add-only"
+      "strategy": "merge-add-only",
+      "include": [
+        "convex/SKILL.md",
+        "convex-create-component/SKILL.md",
+        "convex-create-component/agents/openai.yaml",
+        "convex-create-component/assets/icon.svg",
+        "convex-create-component/references/advanced-patterns.md",
+        "convex-create-component/references/hybrid-components.md",
+        "convex-create-component/references/local-components.md",
+        "convex-create-component/references/packaged-components.md",
+        "convex-migration-helper/SKILL.md",
+        "convex-migration-helper/agents/openai.yaml",
+        "convex-migration-helper/assets/icon.svg",
+        "convex-migration-helper/references/migration-patterns.md",
+        "convex-migration-helper/references/migrations-component.md",
+        "convex-performance-audit/SKILL.md",
+        "convex-performance-audit/agents/openai.yaml",
+        "convex-performance-audit/assets/icon.svg",
+        "convex-performance-audit/references/function-budget.md",
+        "convex-performance-audit/references/hot-path-rules.md",
+        "convex-performance-audit/references/occ-conflicts.md",
+        "convex-performance-audit/references/subscription-cost.md",
+        "convex-quickstart/SKILL.md",
+        "convex-quickstart/agents/openai.yaml",
+        "convex-quickstart/assets/icon.svg",
+        "convex-setup-auth/SKILL.md",
+        "convex-setup-auth/agents/openai.yaml",
+        "convex-setup-auth/assets/icon.svg",
+        "convex-setup-auth/references/auth0.md",
+        "convex-setup-auth/references/clerk.md",
+        "convex-setup-auth/references/convex-auth.md",
+        "convex-setup-auth/references/workos-authkit.md"
+      ]
     },
     {
       "id": "skills-lockfile",
@@ -227,6 +275,7 @@
     "skip-if-modified": "Skip if destination file differs from source",
     "rename-if-present": "Rename a legacy destination without overwriting its contents, or add the source when absent",
     "merge-env": "Add new env vars without removing existing ones",
-    "merge-scripts-package-json": "Merge only the scripts block of package.json: template wins per key except excludedScripts; downstream-only scripts and all other fields are preserved"
+    "merge-scripts-package-json": "Merge only the scripts block of package.json: template wins per key except excludedScripts; downstream-only scripts and all other fields are preserved",
+    "managed-agent-policy": "Preflight the complete agent bundle, update only owned blocks/files, and reject local edits"
   }
 }
