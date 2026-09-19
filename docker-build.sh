@@ -90,12 +90,33 @@ fi
 # Load environment variables from the appropriate file. Only `NAME=value`
 # lines are exported; comments (including the documentation-only entries
 # copied from .env.example) and blank lines are ignored.
+#
+# Values are exported verbatim: a `.env` file is not shell, so surrounding
+# quotes are NOT stripped. `KEY="https://..."` exports the value *including*
+# the quote characters, which then get baked into the build arg or passed to
+# `docker run` and almost always break at runtime. We can't safely guess
+# whether the quotes are intentional, so we warn loudly rather than editing
+# the value or failing the build.
 echo "Loading environment variables from $ENV_FILE"
+quoted_warned=0
 while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
-        [A-Za-z_]*=*) export "${line%%=*}=${line#*=}" ;;
+        [A-Za-z_]*=*)
+            key="${line%%=*}"
+            value="${line#*=}"
+            case "$value" in
+                \"*|\'*)
+                    echo "WARNING: $key in $ENV_FILE has a quoted value; the surrounding quote characters are kept literally (e.g. $key=\"https://...\" becomes the string including the quotes). Remove the quotes unless you really want them." >&2
+                    quoted_warned=1
+                    ;;
+            esac
+            export "$key=$value"
+            ;;
     esac
 done < "$ENV_FILE"
+if [ "$quoted_warned" -eq 1 ]; then
+    echo "WARNING: one or more values above were quoted in $ENV_FILE. Unlike a shell, docker-build.sh does not strip quotes, so those literal quotes are now part of the value." >&2
+fi
 
 # Fail early with the same message the Dockerfile would give, before pulling
 # base images.
