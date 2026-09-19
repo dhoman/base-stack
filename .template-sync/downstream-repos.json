@@ -4,7 +4,10 @@
   "defaults": {
     "baseBranch": "main",
     "syncBranchPrefix": "template-sync",
-    "labels": ["template-sync", "automated"]
+    "labels": [
+      "template-sync",
+      "automated"
+    ]
   },
   "repositories": [
     {
@@ -15,7 +18,8 @@
       "baseBranch": "main",
       "excludeRules": [],
       "syncRuleOverrides": {},
-      "_comment": "Template entry - duplicate and modify for your repos"
+      "_comment": "Template entry - duplicate and modify for your repos",
+      "profile": "base-stack"
     },
     {
       "name": "stonks",
@@ -25,7 +29,11 @@
       "baseBranch": "main",
       "excludeRules": [],
       "syncRuleOverrides": {},
-      "_comment": "unusual whales etl thing; all Docker files are template-owned (Coolify uses the Dockerfile build pack, compose is local-test only)"
+      "_comment": "unusual whales etl thing; all Docker files are template-owned (Coolify uses the Dockerfile build pack, compose is local-test only)",
+      "profile": "base-stack",
+      "agentPolicy": {
+        "initialize": true
+      }
     },
     {
       "name": "eunomia",
@@ -33,13 +41,33 @@
       "repo": "eunomia",
       "enabled": true,
       "baseBranch": "main",
-      "excludeRules": ["tailwind-config"],
+      "excludeRules": [
+        "tailwind-config"
+      ],
       "syncRuleOverrides": {
         "ui-components": {
           "strategy": "merge-add-only"
         }
       },
-      "_comment": "AI MBA business consultant; Tailwind and existing UI components are app-owned"
+      "_comment": "AI MBA business consultant; Tailwind and existing UI components are app-owned",
+      "profile": "base-stack",
+      "agentPolicy": {
+        "initialize": true
+      }
+    },
+    {
+      "name": "example-agents-only",
+      "owner": "dhoman",
+      "repo": "example-agents-only",
+      "enabled": false,
+      "baseBranch": "main",
+      "profile": "agents-only",
+      "agentPolicy": {
+        "initialize": true
+      },
+      "excludeRules": [],
+      "syncRuleOverrides": {},
+      "_comment": "Shared workflow instructions and skills only; no application code, configuration, or npm scripts"
     }
   ]
 }

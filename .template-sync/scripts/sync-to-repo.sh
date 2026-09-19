@@ -9,6 +9,7 @@ DEST_DIR="$2"
 MANIFEST_FILE="$3"
 REPOS_CONFIG="$4"
 TARGET_REPO="$5"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "=== Template Sync Script ==="
 echo "Source: $SOURCE_DIR"
@@ -36,6 +37,11 @@ fi
 # Get repo-specific overrides
 EXCLUDE_RULES=$(echo "$REPO_CONFIG" | jq -r '.excludeRules // []')
 SYNC_OVERRIDES=$(echo "$REPO_CONFIG" | jq -r '.syncRuleOverrides // {}')
+PROFILE=$(echo "$REPO_CONFIG" | jq -r '.profile // "base-stack"')
+case "$PROFILE" in
+    "base-stack"|"agents-only") ;;
+    *) echo "ERROR: Unknown sync profile: $PROFILE"; exit 1 ;;
+esac
 
 # Get global excludes from manifest
 GLOBAL_EXCLUDES=$(echo "$MANIFEST" | jq -r '.globalExcludes // []')
@@ -72,6 +78,12 @@ echo "$MANIFEST" | jq -c '.syncRules[]' | while read -r rule; do
     INCLUDES=$(echo "$rule" | jq -r '.include // [] | .[]' 2>/dev/null || echo "")
     EXCLUDED_SCRIPTS=$(echo "$rule" | jq -c '.excludedScripts // []')
 
+    # Existing application rules belong only to the full Base Stack profile.
+    if ! echo "$rule" | jq -e --arg profile "$PROFILE" '(.profiles // ["base-stack"]) | index($profile) != null' > /dev/null; then
+        echo "SKIP: [$RULE_ID] outside $PROFILE profile"
+        continue
+    fi
+
     # Check if rule is excluded for this repo
     if is_rule_excluded "$RULE_ID"; then
         echo "SKIP: [$RULE_ID] excluded for $TARGET_REPO"
@@ -95,6 +107,14 @@ echo "$MANIFEST" | jq -c '.syncRules[]' | while read -r rule; do
     DEST_PATH="$DEST_DIR/${DEST%/}"
 
     case "$STRATEGY" in
+        "managed-agent-policy")
+            AGENT_ARGS=(--source "$SOURCE_DIR" --destination "$DEST_DIR" --profile "$PROFILE")
+            if [ "$(echo "$REPO_CONFIG" | jq -r '.agentPolicy.initialize // false')" = "true" ]; then
+                AGENT_ARGS+=(--migrate)
+            fi
+            node "$SCRIPT_DIR/sync-agent-policy.mjs" "${AGENT_ARGS[@]}"
+            ;;
+
         "mirror")
             # Mirror directory contents (includes deletes)
             if [ -d "$SOURCE_PATH" ]; then

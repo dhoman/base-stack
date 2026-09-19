@@ -435,7 +435,8 @@ describe("downstream agent skill ownership", () => {
       rules: [rulesById.get("claude-skills")!],
       sourceFiles: {
         ".claude/skills/convex/SKILL.md": "template convex skill",
-        ".claude/skills/new-shared/SKILL.md": "new shared skill",
+        ".claude/skills/convex-setup-auth/SKILL.md": "new shared skill",
+        ".claude/skills/unslop/SKILL.md": "owned exclusively by agent-policy",
       },
       destFiles: {
         ".claude/skills/convex/SKILL.md": "downstream convex skill",
@@ -446,12 +447,13 @@ describe("downstream agent skill ownership", () => {
     expect(result.read(".claude/skills/convex/SKILL.md")).toBe(
       "downstream convex skill"
     );
-    expect(result.read(".claude/skills/new-shared/SKILL.md")).toBe(
+    expect(result.read(".claude/skills/convex-setup-auth/SKILL.md")).toBe(
       "new shared skill"
     );
     expect(result.read(".claude/skills/app-only/SKILL.md")).toBe(
       "app-only skill"
     );
+    expect(result.exists(".claude/skills/unslop/SKILL.md")).toBe(false);
   });
 
   it("preserves an existing downstream skills lockfile", () => {

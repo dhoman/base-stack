@@ -28,6 +28,11 @@ on:
       - 'package.json'
       - 'skills-lock.json'
       - '.claude/skills/**'
+      - '.agents/skills/**'
+      - '.agent-policy/**'
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - '.github/workflows/template-sync.yml'
   workflow_dispatch:
     inputs:
       target_repo:
@@ -134,6 +139,10 @@ jobs:
 
       - name: Install jq
         run: sudo apt-get install -y jq
+
+      - name: Verify shared agent sources and generated instructions
+        working-directory: base-stack
+        run: npm run agents:check
 
       - name: Configure Git
         run: |
