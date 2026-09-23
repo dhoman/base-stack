@@ -52,6 +52,7 @@ dev-debug.log
 node_modules/
 # Environment variables
 # Editor directories and files
+.cursor/
 .idea
 .vscode
 *.suo
