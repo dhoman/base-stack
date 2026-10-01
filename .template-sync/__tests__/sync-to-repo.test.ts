@@ -713,6 +713,14 @@ describe("Sync Plan guarantees", () => {
       { syncRuleOverrides: { config: { strategy: "merge-add-onyl" } } },
       "sets an unknown strategy on [config]: merge-add-onyl",
     ],
+    [
+      { syncRuleOverrides: { config: { stratgey: "merge-add-only" } } },
+      "syncRuleOverrides for test-app has unknown fields on [config]: stratgey",
+    ],
+    [
+      { syncRuleOverrides: { config: {} } },
+      "syncRuleOverrides for test-app has no strategy on [config]",
+    ],
     [{ profile: "full" }, "Unknown sync profile for test-app: full"],
   ])("rejects repo config typos: %j", (repoConfig, message) => {
     expect(() =>

@@ -226,8 +226,12 @@ export function validateConfig(manifest, repo) {
   }
   for (const [id, override] of Object.entries(repo.syncRuleOverrides ?? {})) {
     if (!ids.has(id)) throw new Error(`syncRuleOverrides for ${repo.repo} names an unknown rule: ${id}`);
+    // An override without a valid strategy (e.g. a misspelled key) would silently fall back to the manifest strategy.
+    const unknown = Object.keys(override).filter((key) => key !== "strategy");
+    if (unknown.length) throw new Error(`syncRuleOverrides for ${repo.repo} has unknown fields on [${id}]: ${unknown.join(", ")}`);
     const strategy = override.strategy;
-    if (strategy !== undefined && strategy !== "skip" && !Object.hasOwn(STRATEGIES, strategy)) {
+    if (strategy === undefined) throw new Error(`syncRuleOverrides for ${repo.repo} has no strategy on [${id}]`);
+    if (strategy !== "skip" && !Object.hasOwn(STRATEGIES, strategy)) {
       throw new Error(`syncRuleOverrides for ${repo.repo} sets an unknown strategy on [${id}]: ${strategy}`);
     }
   }
