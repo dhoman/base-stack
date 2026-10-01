@@ -14,6 +14,15 @@
       ]
     },
     {
+      "id": "greptile-config",
+      "description": "Share Greptile review settings while preserving app-owned rules and other files",
+      "source": ".greptile/",
+      "destination": ".greptile/",
+      "strategy": "merge",
+      "include": ["config.json"],
+      "profiles": ["base-stack", "agents-only"]
+    },
+    {
       "id": "ui-components",
       "description": "Shadcn UI components",
       "source": "components/ui/",

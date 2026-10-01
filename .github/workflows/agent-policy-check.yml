@@ -3,6 +3,7 @@ name: Agent Policy Check
 on:
   pull_request:
     paths:
+      - '.greptile/**'
       - '.agent-policy/**'
       - '.agents/skills/**'
       - '.claude/skills/**'
@@ -15,6 +16,7 @@ on:
   push:
     branches: [main]
     paths:
+      - '.greptile/**'
       - '.agent-policy/**'
       - '.agents/skills/**'
       - '.claude/skills/**'

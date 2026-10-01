@@ -35,8 +35,8 @@ does not expand the user's request or authorize additional external actions.
 | `code-structure` | Extracting repeated operational logic. Preserve the app's framework and transaction boundaries. |
 | `evidence-driven-testing` | Verifying behavior with reproducible evidence. Choose UI recording, headless checks, or non-UI output to fit the change. |
 | `before-and-after` | Comparing visible UI behavior. Establish the before/after environments and evidence destination before uploading. |
-| `greploop` | Delivering a PR when the app explicitly opts into Greptile and the integration is available. Keep the iteration limit bounded. |
-| `greploop-apps` | The same opt-in review workflow when Greptile rejects the PR's file count. |
+| `greploop` | Disabled by default. Run only when the user explicitly requests a Greptile review-and-fix loop. |
+| `greploop-apps` | Disabled by default. Run only when the user explicitly requests the large-PR Greptile review-and-fix loop. |
 | `unslop` | Editing text written for people. Load `.agents/skills/unslop/SKILL.md` from this repository. |
 
 If a global skill has the same name, use the repository path above for this
@@ -44,6 +44,9 @@ project. Do not remove, disable, or modify the user's global skill. Other repos
 continue to use their own or global skills. Do not assume duplicate skill names
 automatically override or merge.
 
-Greptile and public evidence uploads are not default requirements. Use the app's
-chosen review tools and evidence destinations. Preserve the vendored skill files;
-put repository-specific workflow decisions in the app-owned instructions below.
+Automatic Greptile PR reviews do not authorize a review-and-fix loop. Installing
+the GitHub App or syncing its configuration does not enable either loop skill.
+Keep the app's configured review tools running unless the user requests a change.
+Public evidence uploads have no default destination. Preserve the vendored skill
+files; put repository-specific workflow decisions in the app-owned instructions
+below.

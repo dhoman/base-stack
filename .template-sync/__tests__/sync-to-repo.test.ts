@@ -425,6 +425,47 @@ describe("Eunomia sync policy", () => {
   });
 });
 
+describe("Greptile config sync", () => {
+  const rule = MANIFEST.syncRules.find((entry) => entry.id === "greptile-config")!;
+  const sharedConfig = fs.readFileSync(
+    path.resolve(__dirname, "../../.greptile/config.json"), "utf8"
+  );
+
+  it.each(["base-stack", "agents-only"])(
+    "updates shared settings and preserves app-owned files for %s",
+    (profile) => {
+      const result = runSync({
+        rules: [rule],
+        repoConfig: { profile },
+        sourceFiles: {
+          ".greptile/config.json": sharedConfig,
+          ".greptile/rules.md": "Base Stack rules must stay here",
+          ".greptile/template-only.md": "not included in sync",
+        },
+        destFiles: {
+          ".greptile/config.json": '{"autoReview": ["open", "push"]}',
+          ".greptile/rules.md": "App review rules",
+          ".greptile/files.json": '{"context": "app-specific"}',
+        },
+      });
+
+      expect(result.read(".greptile/config.json")).toBe(sharedConfig);
+      expect(result.read(".greptile/rules.md")).toBe("App review rules");
+      expect(result.read(".greptile/files.json")).toBe('{"context": "app-specific"}');
+      expect(result.exists(".greptile/template-only.md")).toBe(false);
+    }
+  );
+
+  it("adds settings to a repo without a Greptile folder", () => {
+    const result = runSync({
+      rules: [rule],
+      sourceFiles: { ".greptile/config.json": sharedConfig },
+    });
+
+    expect(result.read(".greptile/config.json")).toBe(sharedConfig);
+  });
+});
+
 describe("downstream agent skill ownership", () => {
   const rulesById = new Map(
     MANIFEST.syncRules.map((rule) => [rule.id, rule] as const)

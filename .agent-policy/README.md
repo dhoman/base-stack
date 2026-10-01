@@ -15,6 +15,8 @@ Convex or Trigger.dev instructions.
 | Agent-specific app instructions | App's `CLAUDE.md`, outside managed markers | App-owned; never replaced by sync |
 | Subsystem guidance | App's nested `AGENTS.md` files | App-owned; reference from the root when needed |
 | Seven imported workflow skills | Base Stack's `.agents/skills/<name>/` | Exact copies to both `.agents/skills/` and `.claude/skills/` |
+| Greptile review settings | Base Stack's `.greptile/config.json` | Shared file updated through the `greptile-config` rule |
+| App-specific Greptile rules and context | App's other `.greptile/` files | App-owned; never replaced by sync |
 | Personal preferences and skills | Your global agent configuration | Never read or written by these scripts |
 
 Essential instructions are rendered into the root files, so agents do not need
@@ -53,8 +55,9 @@ Set `profile` on the repository entry in
 
 - `base-stack` receives common policy, stack policy, the seven workflow skills,
   and the existing application template rules. This is the default for old entries.
-- `agents-only` receives common policy and the seven workflow skills. It receives
-  no app code, Dockerfiles, Convex configuration, UI components, or npm scripts.
+- `agents-only` receives common policy, the seven workflow skills, and Greptile
+  review settings. It receives no app code, Dockerfiles, Convex configuration,
+  UI components, or npm scripts.
 
 The registry includes a disabled example for each profile. Add a repository,
 set its base branch, enable it, and make sure `TEMPLATE_SYNC_PAT` has access.
@@ -79,6 +82,33 @@ For non-Base-Stack projects, start from their own files and use `agents-only`.
 The legacy Claude skill rule explicitly lists only Convex files, so it cannot
 silently reintroduce the seven workflow skills after this opt-out. Existing
 downstream overrides for unrelated rules continue to work.
+
+## Greptile reviews
+
+Both profiles receive `.greptile/config.json`. The `greptile-config` rule uses
+directory `merge` with only `config.json` included. Sync replaces that file as a
+whole, including any downstream edits. It preserves app-owned `rules.md`,
+`files.json`, and every other file in `.greptile/`. Add `greptile-config` to a
+repository's `excludeRules` before maintaining its config independently.
+
+The shared config enables reviews for PR opening events, skips drafts, requests
+logic and syntax comments, and publishes a status check. It does not request
+automatic reviews on pushes. Greptile also treats reopening a PR and marking it
+ready for review as opening events. The status check is not made a required merge
+check by this config.
+
+Install and enable the Greptile GitHub App for each participating repository.
+No application secret, dependency, or GitHub Actions workflow is needed. These
+settings override dashboard values; see Greptile's
+[configuration reference](https://www.greptile.com/docs/code-review/greptile-config-reference).
+Claude's existing review workflow stays enabled for comparison.
+
+The `greploop` and `greploop-apps` skills remain vendored unchanged and disabled
+by shared policy unless the user explicitly requests a loop. Enabling ordinary
+Greptile reviews does not enable repeated review requests or automated fix loops.
+
+Changes merged to Base Stack `main` open downstream sync PRs, including for
+Stonks and Eunomia. Merge those PRs to adopt the settings in each app.
 
 ## Preview without changing a downstream checkout
 
