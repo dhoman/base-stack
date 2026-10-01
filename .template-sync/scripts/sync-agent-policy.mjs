@@ -78,10 +78,37 @@ function parseBlocks(text) {
 /** @param {unknown} value @returns {string} */
 function json(value) { return `${JSON.stringify(value, null, 2)}\n`; }
 
-/** Plan every managed change before writing any of them. Conflicts fail the entire bundle.
+/** A planned write (`bytes`) or delete (`bytes: null`). Without `mode`, an existing file keeps its mode.
+ * @typedef {{path: string, bytes: Buffer | null, mode?: number}} Change */
+
+/** Write a fully planned set of changes. Paths are re-checked for traversal and symlinks.
+ * @param {string} destination @param {Change[]} changes @returns {void} */
+export function applyChanges(destination, changes) {
+  destination = path.resolve(destination);
+  for (const change of changes) {
+    const target = safePath(destination, change.path);
+    if (change.bytes === null) fs.rmSync(target, { force: true });
+    else {
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, change.bytes);
+      if (change.mode !== undefined) fs.chmodSync(target, change.mode);
+    }
+  }
+}
+
+/** Plan and apply (or, with `check`, only plan) the agent policy bundle.
  * @param {{source: string, destination: string, profile?: string, migrate?: boolean, check?: boolean}} options
  * @returns {string[]} Changed repository-relative paths. */
-export function syncAgentPolicy({ source, destination, profile = "base-stack", migrate = false, check = false }) {
+export function syncAgentPolicy({ check = false, ...options }) {
+  const { changes } = planAgentPolicy(options);
+  if (!check) applyChanges(options.destination, changes);
+  return changes.map((change) => change.path);
+}
+
+/** Plan every managed change without writing. Conflicts fail the entire bundle.
+ * @param {{source: string, destination: string, profile?: string, migrate?: boolean}} options
+ * @returns {{changes: Change[], paths: string[]}} Changes, and every path the bundle owns. */
+export function planAgentPolicy({ source, destination, profile = "base-stack", migrate = false }) {
   source = path.resolve(source);
   destination = path.resolve(destination);
   const selected = PROFILES[profile];
@@ -200,18 +227,10 @@ export function syncAgentPolicy({ source, destination, profile = "base-stack", m
   }
   const nextBytes = Buffer.from(json(next));
   if (!stateBytes?.equals(nextBytes)) changes.set(STATE, nextBytes);
-  if (!check) {
-    for (const [relative, bytes] of changes) {
-      const target = safePath(destination, relative);
-      if (bytes === null) fs.unlinkSync(target);
-      else {
-        fs.mkdirSync(path.dirname(target), { recursive: true });
-        fs.writeFileSync(target, bytes);
-        fs.chmodSync(target, modes.get(relative) ?? 0o644);
-      }
-    }
-  }
-  return [...changes.keys()];
+  return {
+    changes: [...changes].map(([relative, bytes]) => (bytes === null ? { path: relative, bytes } : { path: relative, bytes, mode: modes.get(relative) ?? 0o644 })),
+    paths: [...new Set([...DOCUMENTS, STATE, ...Object.keys(previous.files), ...desired.keys()])],
+  };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

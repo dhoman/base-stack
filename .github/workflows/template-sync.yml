@@ -138,9 +138,6 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Install jq
-        run: sudo apt-get install -y jq
-
       - name: Verify shared agent sources and generated instructions
         working-directory: base-stack
         run: npm run agents:check
@@ -168,10 +165,8 @@ jobs:
           DOWNSTREAM_CONFIG: base-stack/.template-sync/downstream-repos.json
           TARGET_REPO: ${{ matrix.repo }}
         run: |
-          chmod +x base-stack/.template-sync/scripts/sync-to-repo.sh
-
-          # Run sync
-          bash base-stack/.template-sync/scripts/sync-to-repo.sh \
+          # Plans every rule first; any planning error exits non-zero before writing.
+          node base-stack/.template-sync/scripts/sync-to-repo.mjs \
             "base-stack" \
             "downstream" \
             "$SYNC_MANIFEST" \

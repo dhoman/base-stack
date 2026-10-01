@@ -244,13 +244,13 @@ describe("template-sync integration", () => {
     write(source, "application.txt", "Do not copy");
     write(source, "manifest.json", JSON.stringify({ syncRules: [manifest.syncRules[0], { id: "app", source: "application.txt", destination: "application.txt", strategy: "replace" }] }));
     write(source, "repos.json", JSON.stringify({ repositories: [{ repo: "test", profile: "agents-only", agentPolicy: { initialize: true } }] }));
-    const args = [path.join(root, ".template-sync/scripts/sync-to-repo.sh"), source, destination, path.join(source, "manifest.json"), path.join(source, "repos.json"), "test"];
-    const output = execFileSync("bash", args, { encoding: "utf8" });
+    const args = [path.join(root, ".template-sync/scripts/sync-to-repo.mjs"), source, destination, path.join(source, "manifest.json"), path.join(source, "repos.json"), "test"];
+    const output = execFileSync(process.execPath, args, { encoding: "utf8" });
     expect(output).toContain("outside agents-only profile");
     expect(fs.existsSync(path.join(destination, "application.txt"))).toBe(false);
     expect(snapshot()["AGENTS.md"]).not.toContain("Stack conventions");
     const before = snapshot();
-    execFileSync("bash", args);
+    execFileSync(process.execPath, args);
     expect(snapshot()).toEqual(before);
   });
 
