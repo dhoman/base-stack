@@ -734,6 +734,19 @@ describe("Sync Plan guarantees", () => {
     }
   });
 
+  it("documents only strategies the engine accepts", () => {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, "../sync-manifest.json"), "utf8")
+    ) as { strategies: Record<string, string> };
+    const syncRules = Object.keys(manifest.strategies).map((strategy) => ({
+      id: strategy,
+      source: "x",
+      destination: "x",
+      strategy,
+    }));
+    expect(() => validateConfig({ syncRules }, { repo: "test-app" })).not.toThrow();
+  });
+
   it("refuses to write through a downstream symlink", () => {
     const { sourceDir, destDir, manifest, repo } = setup({
       rules: [
