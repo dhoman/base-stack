@@ -58,7 +58,7 @@
     ".claude/skills/unslop/LICENSE": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
     ".agents/skills/unslop/SKILL.md": "c861ee8c94debe24e28fe3f7d567883ed95ad9741fb8a4227fe217db8667fa78",
     ".claude/skills/unslop/SKILL.md": "c861ee8c94debe24e28fe3f7d567883ed95ad9741fb8a4227fe217db8667fa78",
-    ".agent-policy/README.md": "eaed706bbe66635f8058beec0ff8565b8a36afcb92ac81a6f810822612c4d537"
+    ".agent-policy/README.md": "298ca5c7286b9994a85d120fe2f8ba9d6b55f8219893cdfdedece4bf02b5b51a"
   },
   "modes": {
     ".agent-policy/sources.lock.json": 420,

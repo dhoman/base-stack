@@ -122,8 +122,9 @@ node .template-sync/scripts/sync-agent-policy.mjs \
 ```
 
 For a full diff, make a disposable copy of the downstream repo and pass that
-directory as the destination. The regular `sync-to-repo.sh` writes its destination;
-never point it at an active app checkout just to preview changes. The GitHub
+directory as the destination. The regular `sync-to-repo.mjs` plans every sync rule
+before writing, but it still writes its destination; never point it at an active
+app checkout just to preview changes. The GitHub
 workflow's `dry_run` option writes only its disposable runner checkout and does
 not push or create a PR.
 

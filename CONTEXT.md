@@ -1,0 +1,41 @@
+# Base Stack
+
+A template app (Next.js, Clerk, Convex) that also distributes its shared files and agent instructions to downstream apps through template sync.
+
+## Template sync
+
+**Downstream Repo**:
+An app repository that receives template sync pull requests from Base Stack (for example Stonks, Eunomia).
+_Avoid_: target, child repo, consumer
+
+**Sync Rule**:
+One manifest entry naming a source path in Base Stack, its destination in a Downstream Repo, and the Strategy that reconciles them.
+_Avoid_: mapping, sync entry
+
+**Strategy**:
+How a Sync Rule reconciles template content with what the Downstream Repo already has (replace, merge, add-only, and so on).
+_Avoid_: mode, sync type
+
+**Sync Profile**:
+The set of Sync Rules a Downstream Repo is eligible for: `base-stack` for full apps, `agents-only` for repos that take only shared agent policy.
+_Avoid_: "profile" on its own, which means a user Profile
+
+**Sync Plan**:
+The complete set of file changes a sync would make to one Downstream Repo, computed before anything is written. A sync applies the whole plan or none of it.
+_Avoid_: diff, changeset
+
+**Agent Policy**:
+The shared agent instructions and pinned workflow skills Base Stack owns and distributes; app-owned instructions sit outside it.
+
+**Managed Block**:
+A marked section of `AGENTS.md` or `CLAUDE.md` whose content belongs to Agent Policy and must not be edited downstream.
+_Avoid_: generated section
+
+## App
+
+**Profile**:
+The app's record of a Clerk user, kept in step with Clerk by webhook.
+_Avoid_: user record, account
+
+**Todo List** / **Todo Item**:
+The demo domain: a user-owned list and the ordered items inside it.

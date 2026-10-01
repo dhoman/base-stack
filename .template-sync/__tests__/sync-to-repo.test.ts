@@ -4,11 +4,13 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { applyChanges } from "../scripts/sync-agent-policy.mjs";
+import { planSync, validateConfig } from "../scripts/sync-to-repo.mjs";
 
-const SCRIPT = path.resolve(__dirname, "../scripts/sync-to-repo.sh");
+const CLI = path.resolve(__dirname, "../scripts/sync-to-repo.mjs");
 const MANIFEST = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, "../sync-manifest.json"), "utf8")
-) as { syncRules: SyncRule[] };
+) as { syncRules: SyncRule[]; globalExcludes: string[] };
 const DOWNSTREAM_REPOS = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, "../downstream-repos.json"), "utf8")
 ) as { repositories: Array<Record<string, unknown> & { repo: string }> };
@@ -28,11 +30,16 @@ interface RunSyncOptions {
   sourceFiles?: Record<string, string>;
   destFiles?: Record<string, string>;
   globalExcludes?: string[];
-  repoConfig?: Record<string, unknown>;
+  repoConfig?: Partial<RepoConfig>;
 }
 
+type RepoConfig = Record<string, unknown> & { repo: string };
+type Plan = ReturnType<typeof planSync>;
+type RuleOutcome = Plan["rules"][number];
+
 interface RunSyncResult {
-  output: string;
+  plan: Plan;
+  outcome: (ruleId: string) => RuleOutcome;
   destDir: string;
   read: (relPath: string) => string;
   exists: (relPath: string) => boolean;
@@ -56,54 +63,39 @@ function writeFiles(baseDir: string, files: Record<string, string>): void {
   }
 }
 
-function runSync(options: RunSyncOptions): RunSyncResult {
+function setup(options: RunSyncOptions): {
+  sourceDir: string;
+  destDir: string;
+  manifest: { syncRules: SyncRule[]; globalExcludes: string[] };
+  repo: RepoConfig;
+} {
   const runDir = fs.mkdtempSync(path.join(sandbox, "run-"));
   const sourceDir = path.join(runDir, "source");
   const destDir = path.join(runDir, "dest");
   fs.mkdirSync(sourceDir, { recursive: true });
   fs.mkdirSync(destDir, { recursive: true });
-
   writeFiles(sourceDir, options.sourceFiles ?? {});
   writeFiles(destDir, options.destFiles ?? {});
-
-  const manifestPath = path.join(runDir, "sync-manifest.json");
-  fs.writeFileSync(
-    manifestPath,
-    JSON.stringify({
-      version: "test",
+  return {
+    sourceDir,
+    destDir,
+    manifest: {
       syncRules: options.rules,
       globalExcludes: options.globalExcludes ?? [],
-    })
-  );
+    },
+    repo: { repo: "test-app", ...(options.repoConfig ?? {}) },
+  };
+}
 
-  const reposConfigPath = path.join(runDir, "downstream-repos.json");
-  fs.writeFileSync(
-    reposConfigPath,
-    JSON.stringify({
-      repositories: [
-        {
-          name: "test-app",
-          owner: "test-owner",
-          repo: "test-app",
-          enabled: true,
-          ...(options.repoConfig ?? {}),
-        },
-      ],
-    })
-  );
-
-  const targetRepo =
-    typeof options.repoConfig?.repo === "string"
-      ? options.repoConfig.repo
-      : "test-app";
-  const output = execFileSync(
-    "bash",
-    [SCRIPT, sourceDir, destDir, manifestPath, reposConfigPath, targetRepo],
-    { encoding: "utf8" }
-  );
+function runSync(options: RunSyncOptions): RunSyncResult {
+  const { sourceDir, destDir, manifest, repo } = setup(options);
+  const plan = planSync({ source: sourceDir, destination: destDir, manifest, repo });
+  applyChanges(destDir, plan.changes);
 
   return {
-    output,
+    plan,
+    outcome: (ruleId: string): RuleOutcome =>
+      plan.rules.find((rule) => rule.ruleId === ruleId)!,
     destDir,
     read: (relPath: string): string =>
       fs.readFileSync(path.join(destDir, relPath), "utf8"),
@@ -146,7 +138,7 @@ describe("replace strategy", () => {
 
   it("warns without failing when the source file is missing", () => {
     const result = runSync({ rules: [rule] });
-    expect(result.output).toContain("WARNING: Source file not found");
+    expect(result.outcome("config").warnings).toEqual(["Source file not found: config.ts"]);
     expect(result.exists("config.ts")).toBe(false);
   });
 });
@@ -240,7 +232,10 @@ describe("skip-if-modified strategy", () => {
       destFiles: { "middleware.ts": "customized downstream" },
     });
     expect(result.read("middleware.ts")).toBe("customized downstream");
-    expect(result.output).toContain("Skipped (modified in downstream)");
+    expect(result.plan.changes).toEqual([]);
+    expect(result.outcome("middleware").notes).toEqual([
+      "Skipped (modified in downstream): middleware.ts",
+    ]);
   });
 
   it("creates the file when missing downstream", () => {
@@ -270,7 +265,9 @@ describe("rename-if-present strategy", () => {
 
     expect(result.exists("middleware.ts")).toBe(false);
     expect(result.read("proxy.ts")).toBe("customized auth boundary");
-    expect(result.output).toContain("Renamed (preserved)");
+    expect(result.outcome("auth-proxy").notes).toEqual([
+      "Renamed (preserved): middleware.ts -> proxy.ts",
+    ]);
   });
 
   it("adds the template file when neither destination exists", () => {
@@ -290,7 +287,7 @@ describe("rename-if-present strategy", () => {
     });
 
     expect(result.read("proxy.ts")).toBe("customized proxy");
-    expect(result.output).toContain("Preserved (exists)");
+    expect(result.plan.changes).toEqual([]);
   });
 });
 
@@ -325,25 +322,6 @@ describe("merge-env strategy", () => {
   });
 });
 
-describe("mirror strategy", () => {
-  const rule: SyncRule = {
-    id: "assets",
-    source: "assets/",
-    destination: "assets/",
-    strategy: "mirror",
-  };
-
-  it("copies everything and deletes downstream-only files", () => {
-    const result = runSync({
-      rules: [rule],
-      sourceFiles: { "assets/logo.svg": "logo" },
-      destFiles: { "assets/stale.svg": "stale" },
-    });
-    expect(result.read("assets/logo.svg")).toBe("logo");
-    expect(result.exists("assets/stale.svg")).toBe(false);
-  });
-});
-
 describe("repo-specific overrides", () => {
   const rule: SyncRule = {
     id: "config",
@@ -358,7 +336,10 @@ describe("repo-specific overrides", () => {
       sourceFiles: { "config.ts": "template" },
       repoConfig: { excludeRules: ["config"] },
     });
-    expect(result.output).toContain("SKIP: [config] excluded for test-app");
+    expect(result.outcome("config")).toMatchObject({
+      status: "skipped",
+      reason: "excluded for test-app",
+    });
     expect(result.exists("config.ts")).toBe(false);
   });
 
@@ -368,7 +349,10 @@ describe("repo-specific overrides", () => {
       sourceFiles: { "config.ts": "template" },
       repoConfig: { syncRuleOverrides: { config: { strategy: "skip" } } },
     });
-    expect(result.output).toContain("SKIP: [config] overridden to skip");
+    expect(result.outcome("config")).toMatchObject({
+      status: "skipped",
+      reason: "overridden to skip",
+    });
     expect(result.exists("config.ts")).toBe(false);
   });
 
@@ -387,29 +371,31 @@ describe("Eunomia sync policy", () => {
   const eunomiaConfig = DOWNSTREAM_REPOS.repositories.find(
     (repository) => repository.repo === "eunomia"
   );
-  const rulesById = new Map(
-    MANIFEST.syncRules.map((rule) => [rule.id, rule] as const)
+  // Eunomia's config names both rules, so both must be in the manifest.
+  const eunomiaRules = MANIFEST.syncRules.filter((rule) =>
+    ["tailwind-config", "ui-components"].includes(rule.id)
   );
 
   it("skips the downstream-owned Tailwind configuration", () => {
     expect(eunomiaConfig).toBeDefined();
     const result = runSync({
-      rules: [rulesById.get("tailwind-config")!],
+      rules: eunomiaRules,
       sourceFiles: { "tailwind.config.ts": "template palette" },
       destFiles: { "tailwind.config.ts": "Eunomia palette" },
       repoConfig: eunomiaConfig,
     });
 
     expect(result.read("tailwind.config.ts")).toBe("Eunomia palette");
-    expect(result.output).toContain(
-      "SKIP: [tailwind-config] excluded for eunomia"
-    );
+    expect(result.outcome("tailwind-config")).toMatchObject({
+      status: "skipped",
+      reason: "excluded for eunomia",
+    });
   });
 
   it("preserves existing UI components while adding new shared components", () => {
     expect(eunomiaConfig).toBeDefined();
     const result = runSync({
-      rules: [rulesById.get("ui-components")!],
+      rules: eunomiaRules,
       sourceFiles: {
         "components/ui/button.tsx": "template button",
         "components/ui/new-component.tsx": "new shared component",
@@ -620,7 +606,7 @@ describe("merge-scripts-package-json strategy", () => {
         scripts: JSON.parse(templatePackageJson).scripts,
       },
       null,
-      4 // formatting differs from jq output; must still be left alone
+      4 // formatting differs from the merged JSON; must still be left alone
     );
     const result = runSync({
       rules: [rule],
@@ -628,7 +614,7 @@ describe("merge-scripts-package-json strategy", () => {
       destFiles: { "package.json": alreadyMerged },
     });
     expect(result.read("package.json")).toBe(alreadyMerged);
-    expect(result.output).toContain("Unchanged: package.json");
+    expect(result.plan.changes).toEqual([]);
   });
 
   it("never creates a package.json in a repo that has none", () => {
@@ -637,9 +623,9 @@ describe("merge-scripts-package-json strategy", () => {
       sourceFiles: { "package.json": templatePackageJson },
     });
     expect(result.exists("package.json")).toBe(false);
-    expect(result.output).toContain(
-      "WARNING: Destination package.json not found"
-    );
+    expect(result.outcome("package-scripts").warnings).toEqual([
+      "Destination package.json not found, skipping: package.json",
+    ]);
   });
 
   it("warns and continues when the destination is invalid JSON", () => {
@@ -660,7 +646,222 @@ describe("merge-scripts-package-json strategy", () => {
       destFiles: { "package.json": "not json {{{" },
     });
     expect(result.read("package.json")).toBe("not json {{{");
-    expect(result.output).toContain("WARNING: Could not parse package.json");
+    expect(result.outcome("package-scripts").warnings).toEqual([
+      "Could not parse package.json, skipping: package.json",
+    ]);
     expect(result.read("after.txt")).toBe("still ran");
+  });
+});
+
+describe("Sync Plan guarantees", () => {
+  const replace = (id: string, file: string): SyncRule => ({
+    id,
+    source: file,
+    destination: file,
+    strategy: "replace",
+  });
+
+  it("writes nothing when a later rule fails to plan", () => {
+    const { sourceDir, destDir, manifest, repo } = setup({
+      rules: [
+        replace("first", "first.txt"),
+        {
+          id: "auth-proxy",
+          source: "proxy.ts",
+          destination: "proxy.ts",
+          legacyDestination: "middleware.ts",
+          strategy: "rename-if-present",
+        },
+      ],
+      sourceFiles: { "first.txt": "template", "proxy.ts": "template proxy" },
+      destFiles: { "proxy.ts": "proxy", "middleware.ts": "middleware" },
+    });
+    expect(() =>
+      planSync({ source: sourceDir, destination: destDir, manifest, repo })
+    ).toThrow("Both destination and legacy destination exist");
+    expect(fs.existsSync(path.join(destDir, "first.txt"))).toBe(false);
+  });
+
+  it("rejects an unknown strategy instead of skipping the rule", () => {
+    expect(() =>
+      runSync({ rules: [{ ...replace("assets", "assets/"), strategy: "mirror" }] })
+    ).toThrow("Unknown strategy for [assets]: mirror");
+  });
+
+  it("rejects two rules that target the same path", () => {
+    expect(() =>
+      runSync({
+        rules: [
+          replace("one", "shared.txt"),
+          { ...replace("two", "shared.txt"), strategy: "merge-add-only" },
+        ],
+        sourceFiles: { "shared.txt": "a" },
+      })
+    ).toThrow("Sync rules [one] and [two] both target shared.txt");
+  });
+
+  it.each([
+    [
+      { excludeRules: ["tailwind-confg"] },
+      "excludeRules for test-app names an unknown rule: tailwind-confg",
+    ],
+    [
+      { syncRuleOverrides: { "ui-component": { strategy: "skip" } } },
+      "syncRuleOverrides for test-app names an unknown rule: ui-component",
+    ],
+    [
+      { syncRuleOverrides: { config: { strategy: "merge-add-onyl" } } },
+      "sets an unknown strategy on [config]: merge-add-onyl",
+    ],
+    [{ profile: "full" }, "Unknown sync profile for test-app: full"],
+  ])("rejects repo config typos: %j", (repoConfig, message) => {
+    expect(() =>
+      runSync({ rules: [replace("config", "config.ts")], repoConfig })
+    ).toThrow(message);
+  });
+
+  it("accepts every configured downstream repo against the real manifest", () => {
+    for (const repo of DOWNSTREAM_REPOS.repositories) {
+      expect(() => validateConfig(MANIFEST, repo)).not.toThrow();
+    }
+  });
+
+  it("refuses to write through a downstream symlink", () => {
+    const { sourceDir, destDir, manifest, repo } = setup({
+      rules: [
+        {
+          id: "ui",
+          source: "components/ui/",
+          destination: "components/ui/",
+          strategy: "merge",
+        },
+      ],
+      sourceFiles: { "components/ui/button.tsx": "template" },
+    });
+    const outside = path.join(sandbox, "outside");
+    fs.mkdirSync(outside);
+    fs.mkdirSync(path.join(destDir, "components"));
+    fs.symlinkSync(outside, path.join(destDir, "components/ui"));
+    expect(() =>
+      planSync({ source: sourceDir, destination: destDir, manifest, repo })
+    ).toThrow("Managed path is a symlink");
+    expect(fs.readdirSync(outside)).toEqual([]);
+  });
+
+  it("rejects include entries that escape the rule's directory", () => {
+    expect(() =>
+      runSync({
+        rules: [
+          {
+            id: "scripts",
+            source: "scripts/",
+            destination: "scripts/",
+            strategy: "merge",
+            include: ["../secret"],
+          },
+        ],
+        sourceFiles: { "scripts/dev.sh": "dev", secret: "secret" },
+      })
+    ).toThrow("Invalid managed path");
+  });
+
+  it("keeps the template's executable bit on new files and the downstream mode on updates", () => {
+    const { sourceDir, destDir, manifest, repo } = setup({
+      rules: [replace("build", "build.sh"), replace("dev", "dev.sh")],
+      sourceFiles: {
+        "build.sh": "#!/bin/sh\nnew\n",
+        "dev.sh": "#!/bin/sh\nnew\n",
+      },
+      destFiles: { "dev.sh": "#!/bin/sh\nold\n" },
+    });
+    fs.chmodSync(path.join(sourceDir, "build.sh"), 0o755);
+    fs.chmodSync(path.join(destDir, "dev.sh"), 0o700);
+    const plan = planSync({ source: sourceDir, destination: destDir, manifest, repo });
+    applyChanges(destDir, plan.changes);
+    const mode = (file: string): number =>
+      fs.statSync(path.join(destDir, file)).mode & 0o777;
+    expect(mode("build.sh")).toBe(0o755);
+    expect(mode("dev.sh")).toBe(0o700);
+    expect(fs.readFileSync(path.join(destDir, "dev.sh"), "utf8")).toBe(
+      "#!/bin/sh\nnew\n"
+    );
+  });
+
+  it("treats a global exclude ending in / as a directory", () => {
+    const result = runSync({
+      rules: [
+        { id: "convex", source: "convex/", destination: "convex/", strategy: "merge" },
+      ],
+      sourceFiles: {
+        "convex/_generated/api.js": "generated",
+        "convex/http.ts": "http",
+      },
+      globalExcludes: ["convex/_generated/"],
+    });
+    expect(result.exists("convex/_generated/api.js")).toBe(false);
+    expect(result.read("convex/http.ts")).toBe("http");
+  });
+
+  it("plans no changes when Base Stack syncs onto itself", () => {
+    const root = path.resolve(__dirname, "../..");
+    const repo = DOWNSTREAM_REPOS.repositories.find(
+      (entry) => entry.repo === "stonks"
+    )!;
+    const plan = planSync({ source: root, destination: root, manifest: MANIFEST, repo });
+    expect(plan.changes).toEqual([]);
+  });
+});
+
+describe("sync-to-repo CLI", () => {
+  function writeConfig(
+    manifest: unknown,
+    repo: Record<string, unknown>
+  ): { manifestPath: string; reposPath: string } {
+    const manifestPath = path.join(sandbox, "manifest.json");
+    const reposPath = path.join(sandbox, "repos.json");
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest));
+    fs.writeFileSync(reposPath, JSON.stringify({ repositories: [repo] }));
+    return { manifestPath, reposPath };
+  }
+
+  it("prints the plan and writes it", () => {
+    const { sourceDir, destDir, manifest, repo } = setup({
+      rules: [
+        { id: "config", source: "config.ts", destination: "config.ts", strategy: "replace" },
+        { id: "skipped", source: "x.ts", destination: "x.ts", strategy: "replace" },
+      ],
+      sourceFiles: { "config.ts": "template" },
+      repoConfig: { excludeRules: ["skipped"] },
+    });
+    const { manifestPath, reposPath } = writeConfig(manifest, repo);
+    const output = execFileSync(
+      process.execPath,
+      [CLI, sourceDir, destDir, manifestPath, reposPath, "test-app"],
+      { encoding: "utf8" }
+    );
+    expect(output).toContain("SYNC: [config] (strategy: replace)\n  Write: config.ts");
+    expect(output).toContain("SKIP: [skipped] excluded for test-app");
+    expect(fs.readFileSync(path.join(destDir, "config.ts"), "utf8")).toBe("template");
+  });
+
+  it("exits non-zero and writes nothing on a planning error", () => {
+    const { sourceDir, destDir, manifest } = setup({
+      rules: [
+        { id: "config", source: "config.ts", destination: "config.ts", strategy: "replace" },
+      ],
+      sourceFiles: { "config.ts": "template" },
+    });
+    const { manifestPath, reposPath } = writeConfig(manifest, {
+      repo: "test-app",
+      excludeRules: ["typo"],
+    });
+    expect(() =>
+      execFileSync(
+        process.execPath,
+        [CLI, sourceDir, destDir, manifestPath, reposPath, "test-app"],
+        { stdio: "pipe" }
+      )
+    ).toThrow(/excludeRules for test-app names an unknown rule: typo/);
+    expect(fs.existsSync(path.join(destDir, "config.ts"))).toBe(false);
   });
 });
