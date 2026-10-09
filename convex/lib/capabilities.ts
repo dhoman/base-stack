@@ -64,6 +64,19 @@ export function isGrantActive(grant: Grant, now: number): boolean {
   return Date.parse(grant.expires_at) > now;
 }
 
+/**
+ * A role's capabilities, or undefined for a role the config does not define.
+ * Own properties only, so inherited names like "toString" are unknown roles.
+ */
+export function roleCapabilities(
+  config: CapabilitiesConfig,
+  role: Role,
+): readonly (Capability | "*")[] | undefined {
+  return Object.prototype.hasOwnProperty.call(config.roles, role)
+    ? config.roles[role]
+    : undefined;
+}
+
 /** Pure resolution: role capabilities plus active grants, sorted and unique. */
 export function resolveCapabilities(input: {
   roles: readonly Role[];
@@ -82,7 +95,7 @@ export function resolveCapabilities(input: {
   const capabilities = new Set<string>();
   for (const role of roles) {
     // Unknown roles grant nothing.
-    for (const capability of config.roles[role] ?? []) {
+    for (const capability of roleCapabilities(config, role) ?? []) {
       capabilities.add(capability);
     }
   }
@@ -178,7 +191,7 @@ export async function assignRole(
   role: Role,
   grantedBy: string,
 ): Promise<void> {
-  if (!(role in capabilitiesConfig.roles)) {
+  if (roleCapabilities(capabilitiesConfig, role) === undefined) {
     throw new Error(`Unknown role "${role}" (see convex/capabilities.config.ts)`);
   }
   const existing = await ctx.db

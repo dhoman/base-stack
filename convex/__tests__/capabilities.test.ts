@@ -80,6 +80,17 @@ describe("resolveCapabilities", () => {
     ).toEqual([]);
   });
 
+  it("treats inherited object properties as unknown roles", () => {
+    expect(
+      resolveCapabilities({
+        roles: ["toString", "constructor", "__proto__"],
+        grants: [],
+        config,
+        now: NOW,
+      }),
+    ).toEqual([]);
+  });
+
   it("adds active grants and drops expired or revoked ones", () => {
     expect(
       resolveCapabilities({
@@ -255,6 +266,39 @@ describe("Convex functions", () => {
         role: "superuser",
       }),
     ).rejects.toThrow(/Unknown role/);
+  });
+
+  it("rejects inherited property names as roles", async () => {
+    const t = setup();
+    for (const role of ["toString", "constructor", "__proto__"]) {
+      await expect(
+        t.mutation(internal.capabilities.grantRole, { subjectId: USER, role }),
+      ).rejects.toThrow(/Unknown role/);
+    }
+    const assignments = await t.run((ctx) =>
+      ctx.db.query("role_assignments").collect(),
+    );
+    expect(assignments).toHaveLength(0);
+  });
+
+  it("fails closed, without throwing, on a stored inherited role name", async () => {
+    const t = setup();
+    await t.run((ctx) =>
+      ctx.db.insert("role_assignments", {
+        subject_type: "user",
+        subject_id: USER,
+        role: "toString",
+        granted_by: "test",
+        created_at: new Date().toISOString(),
+      }),
+    );
+    const asUser = t.withIdentity({ subject: USER });
+    expect(await asUser.query(api.capabilities.getMyCapabilities, {})).toEqual(
+      [],
+    );
+    await expect(
+      asUser.mutation(api.todos.createTodoList, { title: "Nope" }),
+    ).rejects.toThrow(/FORBIDDEN/);
   });
 
   it("assigns owner from OWNER_CLERK_USER_IDS on webhook upsert", async () => {
