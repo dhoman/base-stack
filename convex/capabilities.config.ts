@@ -12,7 +12,8 @@ export const capabilitiesConfig = {
     // OWNER_CLERK_USER_IDS on the Convex deployment.
     owner: ["*"],
     // agent.access lets the in-page agent tools register (lib/agent-tools).
-    // To sell it instead, remove it here and list it under a plan below.
+    // Keep it on a role until something writes subscription grants: nothing
+    // reads `plans` yet, so moving it there gives the tools to no one.
     member: ["todos.write", "agent.access"],
     // Read-only: can see existing lists but not create new ones.
     viewer: [],
@@ -21,6 +22,7 @@ export const capabilitiesConfig = {
   // users need no backfill. Set to null to grant nothing by default.
   defaultRole: "member",
   // Stripe price lookup_key -> capabilities. Filled by the billing layer.
-  // Example: plans: { pro_monthly: ["agent.access"] },
+  // Not read yet. Example once billing grants exist:
+  // plans: { pro_monthly: ["agent.access"] },
   plans: {},
 } satisfies CapabilitiesConfig;

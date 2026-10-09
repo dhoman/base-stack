@@ -147,6 +147,28 @@ describe("AgentToolsProvider", () => {
     await expectRegistered([]);
   });
 
+  it("reports a transport that fails to connect", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const loadFailure = new Error("chunk failed to load");
+    render(
+      <AgentToolsProvider
+        registry={registry}
+        transport={{
+          id: "broken",
+          connect: () => Promise.reject(loadFailure),
+          register: vi.fn(),
+        }}
+      />,
+    );
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith(
+        "Failed to connect agent tools via broken",
+        loadFailure,
+      ),
+    );
+    error.mockRestore();
+  });
+
   it("unregisters everything on unmount", async () => {
     const { unmount } = renderProvider();
     await expectRegistered(["delete_thing", "list_things"]);

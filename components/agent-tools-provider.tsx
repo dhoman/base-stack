@@ -125,7 +125,15 @@ export function AgentToolsProvider({
         ),
       );
     };
-    void registerAll();
+    // connect() rejects if, say, the polyfill chunk fails to load.
+    void registerAll().catch((error: unknown) => {
+      if (!signal.aborted) {
+        console.error(
+          `Failed to connect agent tools via ${transport.id}`,
+          error,
+        );
+      }
+    });
 
     return () => registration.abort();
   }, [usableTools, transport, convex, confirm]);

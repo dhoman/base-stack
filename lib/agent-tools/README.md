@@ -63,8 +63,16 @@ passes it to the provider.
 ## Putting agent access behind a plan
 
 `agent.access` is a Capability like any other. Base Stack gives it to the
-default `member` role in `convex/capabilities.config.ts`. To sell it instead,
-remove it from the role and list it under a plan:
+default `member` role in `convex/capabilities.config.ts`.
+
+**This doesn't work yet.** Nothing reads `plans` today. Base Stack has no code
+that turns a subscription into a Grant. If you move `agent.access` out of
+`member` now, members lose the tools and subscribers never get them. Keep it on
+a role until your app writes `agent.access` Grants for active subscriptions,
+either through the billing layer once it ships or through code of your own.
+
+Once subscription Grants exist, remove `agent.access` from the role and list it
+under a plan:
 
 ```ts
 roles: {
@@ -77,7 +85,7 @@ plans: {
 },
 ```
 
-The billing layer turns an active subscription into an `agent.access` Grant.
+With that in place, an active subscription becomes an `agent.access` Grant.
 The provider subscribes to `getMyCapabilities`, so tools appear or disappear
 when a Grant starts or is revoked. An expiring Grant can lag in the UI until the
 next data change (see `convex/CAPABILITIES.md`). Convex enforcement does not lag.
@@ -112,8 +120,10 @@ these yourself:
    npm install zod@^4.6.5 @radix-ui/react-alert-dialog@^1.1.23
    ```
 
-2. Add `"agent.access"` to a role or plan in `convex/capabilities.config.ts`.
-   Sync never updates that file after seeding it.
+2. Add `"agent.access"` to a role in `convex/capabilities.config.ts`. Sync
+   never updates that file after seeding it. Don't put it under `plans`
+   unless your app already writes subscription Grants. Nothing reads `plans`
+   yet, so nobody would get the tools.
 3. Write your tools and a client component that passes them to
    `AgentToolsProvider`, like `components/app-agent-tools.tsx`. A server
    layout cannot pass tool functions to a client component directly.
