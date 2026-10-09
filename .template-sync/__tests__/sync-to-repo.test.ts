@@ -429,6 +429,17 @@ describe("feature-gated rules", () => {
     expect(() => runSync({ rules: [shared], sourceFiles, features, ...options })).toThrow(message);
   });
 
+  it.each([[[true]], ["webmcp"]])("rejects a manifest features list that is not strings: %j", (known) => {
+    expect(() =>
+      runSync({
+        rules: [{ ...billing, features: [true] as unknown as string[] }],
+        sourceFiles,
+        features: known as unknown as string[],
+        repoConfig: { features: [true] },
+      })
+    ).toThrow("Manifest features must be an array of strings");
+  });
+
   it("writes nothing when a feature name is unknown", () => {
     const { sourceDir, destDir, manifest, repo } = setup({
       rules: [shared, billing],

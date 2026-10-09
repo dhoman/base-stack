@@ -224,7 +224,9 @@ function validateFeatures(features, known, owner) {
  * @param {Manifest} manifest @param {RepoConfig} repo @returns {void} */
 export function validateConfig(manifest, repo) {
   const known = manifest.features ?? [];
-  if (!Array.isArray(known)) throw new Error("Manifest features must be an array");
+  if (!Array.isArray(known) || !known.every((feature) => typeof feature === "string")) {
+    throw new Error("Manifest features must be an array of strings");
+  }
   const ids = new Set();
   for (const rule of manifest.syncRules) {
     if (ids.has(rule.id)) throw new Error(`Duplicate sync rule id: ${rule.id}`);
