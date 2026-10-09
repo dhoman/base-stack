@@ -2,6 +2,7 @@ import { query, mutation } from "./_generated/server";
 import { QueryCtx, MutationCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
 import { v } from "convex/values";
+import { requireCapability } from "./lib/capabilities";
 
 function normalizeDoc<T extends { _id: unknown; _creationTime: number }>(
   doc: T,
@@ -84,6 +85,8 @@ export const createTodoList = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
+    // Demo of the capabilities pattern: creating lists needs "todos.write".
+    await requireCapability(ctx, "todos.write");
 
     const now = new Date().toISOString();
     const listId = await ctx.db.insert("demo_todo_lists", {

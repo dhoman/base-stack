@@ -1,7 +1,11 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { capabilityTables } from "./lib/capabilityTables";
 
 export default defineSchema({
+  // role_assignments and entitlement_grants (see convex/CAPABILITIES.md).
+  ...capabilityTables,
+
   // DEPRECATED. Bookkeeping for the hand-rolled migration runner that
   // @convex-dev/migrations replaced; the component tracks its own state now.
   // Kept only because Convex will not accept a schema that omits a table still

@@ -24,12 +24,16 @@ const mutationFn = vi.fn().mockResolvedValue({ id: "list-new" });
 function configureQueries(opts: {
   lists?: TestList[] | undefined;
   items?: TestItem[] | undefined;
+  capabilities?: string[] | undefined;
 }) {
+  const capabilities =
+    "capabilities" in opts ? opts.capabilities : ["todos.write"];
   mockUseQuery.mockImplementation((ref: unknown, args: unknown) => {
     if (args === "skip") return undefined;
     const name = getFunctionName(ref as never);
     if (name === "todos:getTodoLists") return opts.lists;
     if (name === "todos:getTodoItems") return opts.items ?? [];
+    if (name === "capabilities:getMyCapabilities") return capabilities;
     return undefined;
   });
 }
@@ -91,6 +95,39 @@ describe("TodoApp", () => {
       expect(
         screen.getByPlaceholderText("New list name..."),
       ).toBeInTheDocument();
+    });
+
+    it("hides the create-list form without todos.write", () => {
+      configureQueries({
+        lists: [{ id: "list-1", title: "My First List" }],
+        capabilities: [],
+      });
+      render(<TodoApp />);
+      expect(
+        screen.queryByPlaceholderText("New list name..."),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByText("You don't have permission to create lists."),
+      ).toBeInTheDocument();
+    });
+
+    it("shows the create-list form for the owner wildcard", () => {
+      configureQueries({
+        lists: [{ id: "list-1", title: "My First List" }],
+        capabilities: ["*"],
+      });
+      render(<TodoApp />);
+      expect(screen.getByPlaceholderText("New list name...")).toBeEnabled();
+    });
+
+    it("disables the create-list form while capabilities load", () => {
+      configureQueries({
+        lists: [{ id: "list-1", title: "My First List" }],
+        capabilities: undefined,
+      });
+      render(<TodoApp />);
+      expect(screen.getByPlaceholderText("New list name...")).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Create list" })).toBeDisabled();
     });
 
     it("displays multiple lists in the sidebar", () => {
@@ -166,6 +203,17 @@ describe("TodoApp", () => {
       expect(mutationFn).toHaveBeenCalledWith(
         expect.objectContaining({ title: "New Task" }),
       );
+    });
+
+    it("calls the create-list mutation on submit", async () => {
+      const user = userEvent.setup();
+      render(<TodoApp />);
+      await user.type(
+        screen.getByPlaceholderText("New list name..."),
+        "Groceries",
+      );
+      await user.click(screen.getByRole("button", { name: "Create list" }));
+      expect(mutationFn).toHaveBeenCalledWith({ title: "Groceries" });
     });
 
     it("calls the update mutation when a checkbox is toggled", async () => {

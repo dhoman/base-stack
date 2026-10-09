@@ -1,5 +1,6 @@
 import { internalMutation } from "./_generated/server";
 import { v } from "convex/values";
+import { ensureOwnerRole } from "./lib/capabilities";
 
 /**
  * Upsert a profile from a Clerk `user.created` / `user.updated` webhook.
@@ -20,6 +21,9 @@ export const upsertFromClerk = internalMutation({
       .first();
 
     const now = new Date().toISOString();
+
+    // Honors OWNER_CLERK_USER_IDS on the Convex deployment.
+    await ensureOwnerRole(ctx, args.clerkUserId);
 
     if (existing) {
       await ctx.db.patch(existing._id, {
