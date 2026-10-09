@@ -3,7 +3,8 @@
 Agent tools let an AI agent in the user's browser act in the app: list todo
 lists, add a todo, mark one done, delete one. Each tool is defined once and
 registered with the browser through WebMCP. Browser setup (the Chrome flag, the
-inspector extension, the origin trial token) is in [`SETUP.md`](../../SETUP.md#agent-tools-webmcp).
+inspector extension, the origin trial token) is under
+[Browser setup](#browser-setup) below.
 
 ## What protects the data
 
@@ -27,7 +28,7 @@ tool does not run and the agent gets an error.
 ## Defining a tool
 
 ```ts
-import { z } from "zod";
+import { z } from "zod/v4";
 
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -48,7 +49,9 @@ export const deleteTodo = defineAgentTool({
 ```
 
 - `input` is a zod object. It becomes the JSON Schema the agent sees, and the
-  agent's input is parsed with it before anything runs.
+  agent's input is parsed with it before anything runs. Import `z` from
+  `zod/v4`. The registry uses Zod 4 APIs, and that subpath resolves to Zod 4
+  under both `zod@^3.25` and `zod@^4`.
 - Write `description` for the agent. Say what the tool does and where its
   arguments come from.
 - Return plain JSON-serializable data. WebMCP sends the agent a string.
@@ -117,8 +120,11 @@ these yourself:
 
    ```bash
    npm install --save-exact @mcp-b/webmcp-polyfill@5.1.0
-   npm install zod@^4.6.5 @radix-ui/react-alert-dialog@^1.1.23
+   npm install @radix-ui/react-alert-dialog@^1.1.23
    ```
+
+   You also need `zod` at `^3.25.0` or `^4`. Apps already on Zod 3.25 don't
+   have to upgrade, since the agent tools import `zod/v4`.
 
 2. Add `"agent.access"` to a role in `convex/capabilities.config.ts`. Sync
    never updates that file after seeding it. Don't put it under `plans`
@@ -128,6 +134,45 @@ these yourself:
    `AgentToolsProvider`, like `components/app-agent-tools.tsx`. A server
    layout cannot pass tool functions to a client component directly.
 4. Render it, plus `<WebMcpOriginTrial />`, in your authenticated layout.
+
+## Browser setup
+
+WebMCP is a draft. Chrome ships it behind a flag for local work and as an
+origin trial (Chrome 149 to 156) for deployed sites.
+
+### Local development
+
+1. Use Chrome 149 or later.
+2. Open `chrome://flags/#enable-webmcp-testing`, set it to **Enabled**, and
+   relaunch Chrome.
+3. Install the
+   [Model Context Tool Inspector](https://chromewebstore.google.com/detail/model-context-tool-inspec/gbpdfapgefenggkahomfgkhfehlcenpd)
+   extension.
+4. Run the app, sign in as a user with `agent.access`, and open a page that
+   renders `AgentToolsProvider`.
+5. Open the inspector from the toolbar. It should list your tools. Running a
+   destructive tool makes the page ask you to allow it first.
+
+localhost needs no token. In browsers without WebMCP, the
+`@mcp-b/webmcp-polyfill` package installs `document.modelContext` so browser
+extensions such as the MCP-B bridge can still find the tools.
+
+### Origin trial token (deployed sites)
+
+Visitors' browsers only expose WebMCP on your site if it is enrolled in the
+trial.
+
+1. Register your production origin for the
+   [WebMCP origin trial](https://developer.chrome.com/origintrials/#/register_trial/4163014905550602241).
+   A token works only for the origin it was issued for. Preview deployments
+   and other domains need their own.
+2. Set `WEBMCP_ORIGIN_TRIAL_TOKEN` to the token as a runtime environment
+   variable. It is read per request, so a restart picks it up without a
+   rebuild.
+3. `components/webmcp-origin-trial.tsx` renders it as
+   `<meta http-equiv="origin-trial">`. Check for the tag in the page source.
+
+The trial ends with Chrome 156. Remove the variable when it does.
 
 ## How the WebMCP transport works
 

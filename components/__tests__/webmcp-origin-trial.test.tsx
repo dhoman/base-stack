@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { renderToString } from "react-dom/server";
 
-import { WebMcpOriginTrial } from "../webmcp-origin-trial";
+import { WebMcpOriginTrial } from "@/components/webmcp-origin-trial";
 
 describe("WebMcpOriginTrial", () => {
   afterEach(() => vi.unstubAllEnvs());

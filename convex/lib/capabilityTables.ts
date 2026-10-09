@@ -23,7 +23,11 @@ export const capabilityTables = {
     role: v.string(),
     granted_by: v.string(),
     created_at: v.string(),
-  }).index("by_subject_role", ["subject_type", "subject_id", "role"]),
+  }).index("by_subject_type_and_subject_id_and_role", [
+    "subject_type",
+    "subject_id",
+    "role",
+  ]),
 
   entitlement_grants: defineTable({
     subject_type: subjectTypeValidator,
@@ -35,6 +39,6 @@ export const capabilityTables = {
     revoked_at: v.union(v.string(), v.null()),
     created_at: v.string(),
   })
-    .index("by_subject", ["subject_type", "subject_id"])
-    .index("by_source_ref", ["source", "source_ref"]),
+    .index("by_subject_type_and_subject_id", ["subject_type", "subject_id"])
+    .index("by_source_and_source_ref", ["source", "source_ref"]),
 };

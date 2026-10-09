@@ -1,4 +1,4 @@
-import type { AgentToolTransport, TransportTool } from "./transport";
+import type { AgentToolTransport, TransportTool } from "@/lib/agent-tools/transport";
 
 // Transport for the W3C WebMCP API (https://webmachinelearning.github.io/webmcp/).
 // The draft is still changing. What this file relies on:

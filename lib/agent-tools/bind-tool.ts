@@ -1,5 +1,5 @@
-import type { AgentTool, AgentToolClient } from "./registry";
-import type { TransportTool } from "./transport";
+import type { AgentTool, AgentToolClient } from "@/lib/agent-tools/registry";
+import type { TransportTool } from "@/lib/agent-tools/transport";
 
 export type ConfirmationRequest = {
   tool: AgentTool;

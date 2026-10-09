@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { getFunctionName } from "convex/server";
 
-import type { AgentTool, AgentToolClient } from "../registry";
-import { todoAgentTools } from "../todo-tools";
+import type { AgentTool, AgentToolClient } from "@/lib/agent-tools/registry";
+import { todoAgentTools } from "@/lib/agent-tools/todo-tools";
 
 function tool(name: string): AgentTool {
   const found = todoAgentTools.tools.find((t) => t.name === name);

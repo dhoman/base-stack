@@ -2,9 +2,9 @@ import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from "vite
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useConvex, useConvexAuth, useQuery } from "convex/react";
-import { z } from "zod";
+import { z } from "zod/v4";
 
-import { AgentToolsProvider } from "../agent-tools-provider";
+import { AgentToolsProvider } from "@/components/agent-tools-provider";
 import {
   createAgentToolRegistry,
   defineAgentTool,
@@ -13,7 +13,7 @@ import { createWebMcpTransport } from "@/lib/agent-tools/webmcp-transport";
 import {
   installFakeModelContext,
   type FakeModelContext,
-} from "../../tests/mocks/model-context";
+} from "@/tests/mocks/model-context";
 
 vi.mock("convex/react", () => ({
   useConvex: vi.fn(),
@@ -208,6 +208,58 @@ describe("AgentToolsProvider", () => {
       await user.click(await screen.findByRole("button", { name: "Deny" }));
       expect(String((await outcome).error)).toMatch(/declined/);
       expect(client.mutation).not.toHaveBeenCalled();
+    });
+
+    it("ask about queued calls one at a time, each with its own args", async () => {
+      const user = userEvent.setup();
+      renderProvider();
+      await expectRegistered(["delete_thing", "list_things"]);
+
+      const first = startCall("delete_thing", { id: "t1" });
+      const second = startCall("delete_thing", { id: "t2" });
+      expect(await screen.findByText(/"id": "t1"/)).toBeInTheDocument();
+      expect(screen.queryByText(/"id": "t2"/)).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Allow" }));
+      expect((await first).error).toBeUndefined();
+      expect(client.mutation).toHaveBeenCalledTimes(1);
+      expect(client.mutation).toHaveBeenCalledWith("things:delete", {
+        id: "t1",
+      });
+
+      expect(await screen.findByText(/"id": "t2"/)).toBeInTheDocument();
+      expect(screen.queryByText(/"id": "t1"/)).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Deny" }));
+      expect(String((await second).error)).toMatch(/declined/);
+      expect(client.mutation).toHaveBeenCalledTimes(1);
+      await waitFor(() =>
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+      );
+    });
+
+    it("drop a queued call the agent cancels without touching the open prompt", async () => {
+      const user = userEvent.setup();
+      renderProvider();
+      await expectRegistered(["delete_thing", "list_things"]);
+
+      const first = startCall("delete_thing", { id: "t1" });
+      const queued = new AbortController();
+      const second = startCall("delete_thing", { id: "t2" }, queued.signal);
+      expect(await screen.findByText(/"id": "t1"/)).toBeInTheDocument();
+
+      act(() => queued.abort());
+      expect((await second).error).toBeDefined();
+      expect(screen.getByText(/"id": "t1"/)).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Allow" }));
+      expect((await first).error).toBeUndefined();
+      await waitFor(() =>
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+      );
+      expect(client.mutation).toHaveBeenCalledTimes(1);
+      expect(client.mutation).toHaveBeenCalledWith("things:delete", {
+        id: "t1",
+      });
     });
 
     it("close the prompt when the agent cancels the call", async () => {

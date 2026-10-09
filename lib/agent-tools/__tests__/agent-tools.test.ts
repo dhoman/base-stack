@@ -1,14 +1,14 @@
 import { describe, it, expect, vi } from "vitest";
-import { z } from "zod";
+import { z } from "zod/v4";
 
-import { bindAgentTool } from "../bind-tool";
+import { bindAgentTool } from "@/lib/agent-tools/bind-tool";
 import {
   AgentToolInputError,
   createAgentToolRegistry,
   defineAgentTool,
-} from "../registry";
-import { createWebMcpTransport, findModelContext } from "../webmcp-transport";
-import { FakeModelContext } from "../../../tests/mocks/model-context";
+} from "@/lib/agent-tools/registry";
+import { createWebMcpTransport, findModelContext } from "@/lib/agent-tools/webmcp-transport";
+import { FakeModelContext } from "@/tests/mocks/model-context";
 
 const readTool = defineAgentTool({
   name: "read_things",

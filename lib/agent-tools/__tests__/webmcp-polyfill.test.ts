@@ -3,11 +3,11 @@ import {
   cleanupWebMCPPolyfill,
   initializeWebMCPPolyfill,
 } from "@mcp-b/webmcp-polyfill";
-import { z } from "zod";
+import { z } from "zod/v4";
 
-import { bindAgentTool } from "../bind-tool";
-import { defineAgentTool } from "../registry";
-import { createWebMcpTransport } from "../webmcp-transport";
+import { bindAgentTool } from "@/lib/agent-tools/bind-tool";
+import { defineAgentTool } from "@/lib/agent-tools/registry";
+import { createWebMcpTransport } from "@/lib/agent-tools/webmcp-transport";
 
 // Runs the transport against the real @mcp-b/webmcp-polyfill rather than the
 // fake, to catch drift between our reading of the API and the package.
