@@ -123,7 +123,7 @@ export async function listRolesForSubject(
 ): Promise<Role[]> {
   const assignments = await ctx.db
     .query("role_assignments")
-    .withIndex("by_subject_role", (q) =>
+    .withIndex("by_subject_type_and_subject_id_and_role", (q) =>
       q
         .eq("subject_type", subject.subject_type)
         .eq("subject_id", subject.subject_id),
@@ -140,7 +140,7 @@ export async function listCapabilitiesForSubject(
   const roles = await listRolesForSubject(ctx, subject);
   const grants = await ctx.db
     .query("entitlement_grants")
-    .withIndex("by_subject", (q) =>
+    .withIndex("by_subject_type_and_subject_id", (q) =>
       q
         .eq("subject_type", subject.subject_type)
         .eq("subject_id", subject.subject_id),
@@ -196,7 +196,7 @@ export async function assignRole(
   }
   const existing = await ctx.db
     .query("role_assignments")
-    .withIndex("by_subject_role", (q) =>
+    .withIndex("by_subject_type_and_subject_id_and_role", (q) =>
       q
         .eq("subject_type", subject.subject_type)
         .eq("subject_id", subject.subject_id)
@@ -222,7 +222,7 @@ export async function unassignRole(
 ): Promise<boolean> {
   const existing = await ctx.db
     .query("role_assignments")
-    .withIndex("by_subject_role", (q) =>
+    .withIndex("by_subject_type_and_subject_id_and_role", (q) =>
       q
         .eq("subject_type", subject.subject_type)
         .eq("subject_id", subject.subject_id)
