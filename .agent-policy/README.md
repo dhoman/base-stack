@@ -83,6 +83,23 @@ The legacy Claude skill rule explicitly lists only Convex files, so it cannot
 silently reintroduce the seven workflow skills after this opt-out. Existing
 downstream overrides for unrelated rules continue to work.
 
+## Optional features
+
+Some sync rules carry code only certain apps use, such as Stripe billing. Mark
+those rules with `"features"` in `.template-sync/sync-manifest.json`, and opt a
+repository in by listing features on its entry in `downstream-repos.json`:
+
+```json
+{ "repo": "eunomia", "profile": "base-stack", "features": ["billing-stripe", "webmcp"] }
+```
+
+A rule applies to a repository when its profile matches and either the rule
+names no features or the repository has at least one of them. A repository
+without `features` has none. Every feature name must appear in the manifest's
+top-level `features` list. The sync fails before writing anything if a rule or
+repository names an unknown feature. To add a feature, add its name to that list
+first.
+
 ## Greptile reviews
 
 Both profiles receive `.greptile/config.json`. The `greptile-config` rule uses

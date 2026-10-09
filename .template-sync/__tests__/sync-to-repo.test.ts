@@ -10,7 +10,7 @@ import { planSync, validateConfig } from "../scripts/sync-to-repo.mjs";
 const CLI = path.resolve(__dirname, "../scripts/sync-to-repo.mjs");
 const MANIFEST = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, "../sync-manifest.json"), "utf8")
-) as { syncRules: SyncRule[]; globalExcludes: string[] };
+) as { syncRules: SyncRule[]; globalExcludes: string[]; features: string[] };
 const DOWNSTREAM_REPOS = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, "../downstream-repos.json"), "utf8")
 ) as { repositories: Array<Record<string, unknown> & { repo: string }> };
@@ -23,6 +23,7 @@ interface SyncRule {
   strategy: string;
   include?: string[];
   excludedScripts?: string[];
+  features?: string[];
 }
 
 interface RunSyncOptions {
@@ -30,6 +31,7 @@ interface RunSyncOptions {
   sourceFiles?: Record<string, string>;
   destFiles?: Record<string, string>;
   globalExcludes?: string[];
+  features?: string[];
   repoConfig?: Partial<RepoConfig>;
 }
 
@@ -66,7 +68,7 @@ function writeFiles(baseDir: string, files: Record<string, string>): void {
 function setup(options: RunSyncOptions): {
   sourceDir: string;
   destDir: string;
-  manifest: { syncRules: SyncRule[]; globalExcludes: string[] };
+  manifest: { syncRules: SyncRule[]; globalExcludes: string[]; features?: string[] };
   repo: RepoConfig;
 } {
   const runDir = fs.mkdtempSync(path.join(sandbox, "run-"));
@@ -82,6 +84,7 @@ function setup(options: RunSyncOptions): {
     manifest: {
       syncRules: options.rules,
       globalExcludes: options.globalExcludes ?? [],
+      features: options.features,
     },
     repo: { repo: "test-app", ...(options.repoConfig ?? {}) },
   };
@@ -367,6 +370,88 @@ describe("repo-specific overrides", () => {
   });
 });
 
+describe("feature-gated rules", () => {
+  const features = ["billing-stripe", "webmcp"];
+  const shared: SyncRule = { id: "shared", source: "shared.ts", destination: "shared.ts", strategy: "replace" };
+  const billing: SyncRule = {
+    id: "billing",
+    source: "billing.ts",
+    destination: "billing.ts",
+    strategy: "replace",
+    features: ["billing-stripe"],
+  };
+  const sourceFiles = { "shared.ts": "shared", "billing.ts": "billing" };
+
+  it("applies a rule when the repo has at least one of its features", () => {
+    const result = runSync({
+      rules: [{ ...billing, features: ["billing-stripe", "webmcp"] }],
+      sourceFiles,
+      features,
+      repoConfig: { features: ["webmcp"] },
+    });
+    expect(result.outcome("billing")).toMatchObject({ status: "synced" });
+    expect(result.read("billing.ts")).toBe("billing");
+  });
+
+  it.each([
+    ["no features", {}],
+    ["an empty features list", { features: [] }],
+    ["only other features", { features: ["webmcp"] }],
+  ])("skips a gated rule for a repo with %s but still syncs ungated rules", (_label, repoConfig) => {
+    const result = runSync({ rules: [shared, billing], sourceFiles, features, repoConfig });
+    expect(result.outcome("billing")).toMatchObject({
+      status: "skipped",
+      reason: "requires feature: billing-stripe",
+    });
+    expect(result.exists("billing.ts")).toBe(false);
+    expect(result.read("shared.ts")).toBe("shared");
+  });
+
+  it("still requires the rule's profile when the repo has the feature", () => {
+    const result = runSync({
+      rules: [billing],
+      sourceFiles,
+      features,
+      repoConfig: { profile: "agents-only", features: ["billing-stripe"] },
+    });
+    expect(result.outcome("billing")).toMatchObject({
+      status: "skipped",
+      reason: "outside agents-only profile",
+    });
+  });
+
+  it.each([
+    [{ repoConfig: { features: ["billing-strpe"] } }, "features for test-app names an unknown feature: billing-strpe"],
+    [{ repoConfig: { features: "webmcp" } }, "features for test-app must be an array"],
+    [{ rules: [{ ...billing, features: ["web-mcp"] }] }, "features for [billing] names an unknown feature: web-mcp"],
+    [{ rules: [billing], features: undefined }, "features for [billing] names an unknown feature: billing-stripe"],
+  ])("rejects unknown features: %j", (options, message) => {
+    expect(() => runSync({ rules: [shared], sourceFiles, features, ...options })).toThrow(message);
+  });
+
+  it.each([[[true]], ["webmcp"]])("rejects a manifest features list that is not strings: %j", (known) => {
+    expect(() =>
+      runSync({
+        rules: [{ ...billing, features: [true] as unknown as string[] }],
+        sourceFiles,
+        features: known as unknown as string[],
+        repoConfig: { features: [true] },
+      })
+    ).toThrow("Manifest features must be an array of strings");
+  });
+
+  it("writes nothing when a feature name is unknown", () => {
+    const { sourceDir, destDir, manifest, repo } = setup({
+      rules: [shared, billing],
+      sourceFiles,
+      features,
+      repoConfig: { features: ["billing-strpe"] },
+    });
+    expect(() => planSync({ source: sourceDir, destination: destDir, manifest, repo })).toThrow("unknown feature");
+    expect(fs.readdirSync(destDir)).toEqual([]);
+  });
+});
+
 describe("Eunomia sync policy", () => {
   const eunomiaConfig = DOWNSTREAM_REPOS.repositories.find(
     (repository) => repository.repo === "eunomia"
@@ -382,6 +467,7 @@ describe("Eunomia sync policy", () => {
       rules: eunomiaRules,
       sourceFiles: { "tailwind.config.ts": "template palette" },
       destFiles: { "tailwind.config.ts": "Eunomia palette" },
+      features: MANIFEST.features,
       repoConfig: eunomiaConfig,
     });
 
@@ -401,6 +487,7 @@ describe("Eunomia sync policy", () => {
         "components/ui/new-component.tsx": "new shared component",
       },
       destFiles: { "components/ui/button.tsx": "Eunomia button" },
+      features: MANIFEST.features,
       repoConfig: eunomiaConfig,
     });
 
