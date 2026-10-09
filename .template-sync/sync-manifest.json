@@ -65,6 +65,48 @@
       "strategy": "skip-if-modified"
     },
     {
+      "id": "convex-capabilities-lib",
+      "description": "Capabilities core helpers (getSubject, listCapabilities, hasCapability, requireCapability); app policy lives in capabilities.config.ts",
+      "source": "convex/lib/capabilities.ts",
+      "destination": "convex/lib/capabilities.ts",
+      "strategy": "replace"
+    },
+    {
+      "id": "convex-capability-tables",
+      "description": "role_assignments and entitlement_grants table definitions; the app's schema.ts must spread capabilityTables",
+      "source": "convex/lib/capabilityTables.ts",
+      "destination": "convex/lib/capabilityTables.ts",
+      "strategy": "replace"
+    },
+    {
+      "id": "convex-capabilities-functions",
+      "description": "getMyCapabilities query and grantRole/revokeRole internal mutations",
+      "source": "convex/capabilities.ts",
+      "destination": "convex/capabilities.ts",
+      "strategy": "replace"
+    },
+    {
+      "id": "convex-capabilities-config",
+      "description": "Seed the app-owned role/plan -> capability map once; never overwritten downstream",
+      "source": "convex/capabilities.config.ts",
+      "destination": "convex/capabilities.config.ts",
+      "strategy": "merge-add-only"
+    },
+    {
+      "id": "convex-capabilities-docs",
+      "description": "Capabilities pattern guide, including the schema snippet downstream apps copy",
+      "source": "convex/CAPABILITIES.md",
+      "destination": "convex/CAPABILITIES.md",
+      "strategy": "replace"
+    },
+    {
+      "id": "use-capability-hook",
+      "description": "useCapability React hook (cosmetic UI check)",
+      "source": "lib/use-capability.ts",
+      "destination": "lib/use-capability.ts",
+      "strategy": "replace"
+    },
+    {
       "id": "dockerfile",
       "description": "Main Dockerfile",
       "source": "Dockerfile",

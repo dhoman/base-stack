@@ -39,3 +39,21 @@ _Avoid_: user record, account
 
 **Todo List** / **Todo Item**:
 The demo domain: a user-owned list and the ordered items inside it.
+
+## Capabilities
+
+**Subject**:
+Whoever capabilities are resolved for: a user or (later) an org, identified by `subject_type` and `subject_id`. Always derived from the verified identity, never from client input.
+_Avoid_: principal, actor, account
+
+**Capability**:
+Permission to do one thing, written `domain.action` (for example `todos.write`). The only thing app code checks.
+_Avoid_: permission, feature flag, scope
+
+**Role**:
+A named set of Capabilities defined in `convex/capabilities.config.ts`. `owner` holds `*`. A Subject with no assigned Role gets the default Role.
+_Avoid_: group, tier
+
+**Grant**:
+A row giving one Subject one Capability from a source (role, subscription, purchase, coupon, manual), active until it expires or is revoked. Billing adds Grants; it never adds checks.
+_Avoid_: entitlement (on its own), license

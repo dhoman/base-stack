@@ -46,6 +46,7 @@ browser connects to) and the shared Clerk instance.
 | `CLERK_SECRET_KEY` | **Next.js runtime** (server only) | request time | Coolify **runtime Environment Variable** |
 | `CLERK_JWT_ISSUER_DOMAIN` | **Convex deployment** | Convex verifies auth | `npx convex env set` |
 | `CLERK_WEBHOOK_SECRET` | **Convex deployment** | webhook (optional) | `npx convex env set` |
+| `OWNER_CLERK_USER_IDS` | **Convex deployment** | owner bootstrap via webhook (optional) | `npx convex env set` |
 | `CONVEX_DEPLOY_KEY` | **CI / build host** | `npx convex deploy` | CI secret / shell env |
 
 Legacy/unused by app code after the reactive refactor: `CONVEX_URL`,
@@ -206,6 +207,16 @@ build variable is missing, the Docker build fails fast with an explicit error.
   ```bash
   npm run convex:migrate:prod
   ```
+
+---
+
+## Capabilities (authorization)
+
+Convex functions gate actions with `requireCapability(ctx, "domain.action")`.
+Roles in `convex/capabilities.config.ts` and rows in `entitlement_grants` grant
+capabilities. To make yourself owner, run
+`npx convex run [--prod] capabilities:grantRole '{"subjectId": "<clerk user id>", "role": "owner"}'`
+or set `OWNER_CLERK_USER_IDS`. See [`convex/CAPABILITIES.md`](convex/CAPABILITIES.md).
 
 ---
 
