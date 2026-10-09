@@ -11,12 +11,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, Trash2, List, ChevronUp, ChevronDown } from "lucide-react";
+import { useCapability } from "@/lib/use-capability";
 
 type ListId = Id<"demo_todo_lists">;
 type ItemId = Id<"demo_todo_items">;
 
 export function TodoApp() {
   const { isSignedIn } = useUser();
+  // Cosmetic: createTodoList enforces "todos.write" in Convex either way.
+  const canWrite = useCapability("todos.write");
 
   const [selectedListId, setSelectedListId] = useState<ListId | null>(null);
   const [newListTitle, setNewListTitle] = useState("");
@@ -166,16 +169,28 @@ export function TodoApp() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <form onSubmit={createList} className="flex gap-2">
-              <Input
-                placeholder="New list name..."
-                value={newListTitle}
-                onChange={(e) => setNewListTitle(e.target.value)}
-              />
-              <Button type="submit" size="icon">
-                <Plus className="h-4 w-4" />
-              </Button>
-            </form>
+            {canWrite === false ? (
+              <p className="text-sm text-muted-foreground">
+                You don&apos;t have permission to create lists.
+              </p>
+            ) : (
+              <form onSubmit={createList} className="flex gap-2">
+                <Input
+                  placeholder="New list name..."
+                  value={newListTitle}
+                  onChange={(e) => setNewListTitle(e.target.value)}
+                  disabled={canWrite !== true}
+                />
+                <Button
+                  type="submit"
+                  size="icon"
+                  disabled={canWrite !== true}
+                  aria-label="Create list"
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </form>
+            )}
 
             <div className="space-y-2">
               {lists.map((list) => (

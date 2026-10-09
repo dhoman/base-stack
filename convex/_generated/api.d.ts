@@ -8,7 +8,10 @@
  * @module
  */
 
+import type * as capabilities from "../capabilities.js";
 import type * as http from "../http.js";
+import type * as lib_capabilities from "../lib/capabilities.js";
+import type * as lib_capabilityTables from "../lib/capabilityTables.js";
 import type * as migrations from "../migrations.js";
 import type * as todos from "../todos.js";
 import type * as users from "../users.js";
@@ -20,7 +23,10 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  capabilities: typeof capabilities;
   http: typeof http;
+  "lib/capabilities": typeof lib_capabilities;
+  "lib/capabilityTables": typeof lib_capabilityTables;
   migrations: typeof migrations;
   todos: typeof todos;
   users: typeof users;
