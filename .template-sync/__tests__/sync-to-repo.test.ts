@@ -498,6 +498,51 @@ describe("Eunomia sync policy", () => {
   });
 });
 
+describe("WebMCP sync rules", () => {
+  const WEBMCP_PATHS = [
+    "components/agent-tools-provider.tsx",
+    "components/ui/alert-dialog.tsx",
+    "lib/agent-tools/registry.ts",
+    "lib/agent-tools/webmcp-transport.ts",
+  ];
+  // App-owned: they import the app's own Convex functions.
+  const APP_OWNED_PATHS = [
+    "components/app-agent-tools.tsx",
+    "lib/agent-tools/todo-tools.ts",
+    "lib/agent-tools/__tests__/todo-tools.test.ts",
+  ];
+
+  function plannedPaths(repoName: string): string[] {
+    const repo = DOWNSTREAM_REPOS.repositories.find((r) => r.repo === repoName);
+    expect(repo).toBeDefined();
+    const destination = fs.mkdtempSync(path.join(os.tmpdir(), "webmcp-sync-"));
+    try {
+      const plan = planSync({
+        source: path.resolve(__dirname, "../.."),
+        destination,
+        manifest: MANIFEST,
+        repo: repo!,
+      });
+      return plan.changes.map((change) => change.path);
+    } finally {
+      fs.rmSync(destination, { recursive: true, force: true });
+    }
+  }
+
+  it("sends the agent tool files to a repo with the webmcp feature", () => {
+    const paths = plannedPaths("eunomia");
+    expect(paths).toEqual(expect.arrayContaining(WEBMCP_PATHS));
+    for (const appOwned of APP_OWNED_PATHS) expect(paths).not.toContain(appOwned);
+  });
+
+  it("sends none of them, including the AlertDialog, to a repo without it", () => {
+    const paths = plannedPaths("stonks");
+    for (const webmcp of WEBMCP_PATHS) expect(paths).not.toContain(webmcp);
+    expect(paths.some((p) => p.startsWith("lib/agent-tools/"))).toBe(false);
+    expect(paths).toContain("components/ui/button.tsx");
+  });
+});
+
 describe("Greptile config sync", () => {
   const rule = MANIFEST.syncRules.find((entry) => entry.id === "greptile-config")!;
   const sharedConfig = fs.readFileSync(

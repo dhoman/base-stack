@@ -62,3 +62,13 @@ _Avoid_: group, tier
 **Grant**:
 A row giving one Subject one Capability from a source (role, subscription, purchase, coupon, manual), active until it expires or is revoked. Billing adds Grants; it never adds checks.
 _Avoid_: entitlement (on its own), license
+
+## Agent tools
+
+**Agent Tool**:
+An app action an AI agent in the user's browser can call, defined once with `defineAgentTool` (name, description, input schema, Capability, whether it is destructive, and `run`). `run` calls the app's existing Convex functions through the signed-in user's client, so Convex applies the same auth and Capability checks as for a click. Convex cannot tell the two apart. The page registers a tool only when the user holds `agent.access` and the tool's Capability, but that only decides what the agent is offered. Convex is the real gate. A destructive tool runs only after the user allows it in the page.
+_Avoid_: action, command, skill, MCP server
+
+**Transport**:
+How Agent Tools reach an agent. Today the only one is WebMCP: the browser's `document.modelContext`, or the `@mcp-b/webmcp-polyfill` package where the browser lacks it.
+_Avoid_: adapter (on its own), bridge
