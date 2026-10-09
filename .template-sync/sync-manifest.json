@@ -107,6 +107,110 @@
       "strategy": "replace"
     },
     {
+      "id": "agent-tools-registry",
+      "description": "defineAgentTool and the capability-gated tool registry",
+      "source": "lib/agent-tools/registry.ts",
+      "destination": "lib/agent-tools/registry.ts",
+      "strategy": "replace",
+      "features": ["webmcp"]
+    },
+    {
+      "id": "agent-tools-transport",
+      "description": "Transport adapter interface for exposing agent tools",
+      "source": "lib/agent-tools/transport.ts",
+      "destination": "lib/agent-tools/transport.ts",
+      "strategy": "replace",
+      "features": ["webmcp"]
+    },
+    {
+      "id": "agent-tools-webmcp-transport",
+      "description": "WebMCP transport: document.modelContext, navigator.modelContext, then the polyfill",
+      "source": "lib/agent-tools/webmcp-transport.ts",
+      "destination": "lib/agent-tools/webmcp-transport.ts",
+      "strategy": "replace",
+      "features": ["webmcp"]
+    },
+    {
+      "id": "agent-tools-bind",
+      "description": "Binds a tool to the Convex client and the destructive-tool confirmation",
+      "source": "lib/agent-tools/bind-tool.ts",
+      "destination": "lib/agent-tools/bind-tool.ts",
+      "strategy": "replace",
+      "features": ["webmcp"]
+    },
+    {
+      "id": "agent-tools-docs",
+      "description": "Agent tools guide, including the downstream setup steps",
+      "source": "lib/agent-tools/README.md",
+      "destination": "lib/agent-tools/README.md",
+      "strategy": "replace",
+      "features": ["webmcp"]
+    },
+    {
+      "id": "agent-tools-tests",
+      "description": "Registry, confirmation and transport unit tests",
+      "source": "lib/agent-tools/__tests__/agent-tools.test.ts",
+      "destination": "lib/agent-tools/__tests__/agent-tools.test.ts",
+      "strategy": "replace",
+      "features": ["webmcp"]
+    },
+    {
+      "id": "agent-tools-polyfill-test",
+      "description": "Transport test against the real @mcp-b/webmcp-polyfill",
+      "source": "lib/agent-tools/__tests__/webmcp-polyfill.test.ts",
+      "destination": "lib/agent-tools/__tests__/webmcp-polyfill.test.ts",
+      "strategy": "replace",
+      "features": ["webmcp"]
+    },
+    {
+      "id": "agent-tools-provider",
+      "description": "AgentToolsProvider: registers usable tools and shows confirmations",
+      "source": "components/agent-tools-provider.tsx",
+      "destination": "components/agent-tools-provider.tsx",
+      "strategy": "replace",
+      "features": ["webmcp"]
+    },
+    {
+      "id": "webmcp-origin-trial",
+      "description": "Renders the WEBMCP_ORIGIN_TRIAL_TOKEN origin-trial meta tag",
+      "source": "components/webmcp-origin-trial.tsx",
+      "destination": "components/webmcp-origin-trial.tsx",
+      "strategy": "replace",
+      "features": ["webmcp"]
+    },
+    {
+      "id": "webmcp-origin-trial-test",
+      "description": "Origin-trial meta tag test",
+      "source": "components/__tests__/webmcp-origin-trial.test.tsx",
+      "destination": "components/__tests__/webmcp-origin-trial.test.tsx",
+      "strategy": "replace",
+      "features": ["webmcp"]
+    },
+    {
+      "id": "agent-tools-provider-test",
+      "description": "AgentToolsProvider tests with a fake modelContext",
+      "source": "components/__tests__/agent-tools-provider.test.tsx",
+      "destination": "components/__tests__/agent-tools-provider.test.tsx",
+      "strategy": "replace",
+      "features": ["webmcp"]
+    },
+    {
+      "id": "agent-tools-model-context-mock",
+      "description": "Fake WebMCP modelContext for tests",
+      "source": "tests/mocks/model-context.ts",
+      "destination": "tests/mocks/model-context.ts",
+      "strategy": "replace",
+      "features": ["webmcp"]
+    },
+    {
+      "id": "ui-alert-dialog",
+      "description": "shadcn AlertDialog for destructive agent tool confirmations, added only if missing; kept out of ui-components because it needs @radix-ui/react-alert-dialog",
+      "source": "components/ui/alert-dialog.tsx",
+      "destination": "components/ui/alert-dialog.tsx",
+      "strategy": "merge-add-only",
+      "features": ["webmcp"]
+    },
+    {
       "id": "dockerfile",
       "description": "Main Dockerfile",
       "source": "Dockerfile",
@@ -320,6 +424,7 @@
     "convex/schema.ts",
     "convex/migrations.ts",
     "components/todo-app.tsx",
+    "components/ui/alert-dialog.tsx",
     "lib/types.ts"
   ],
   "strategies": {

@@ -220,6 +220,56 @@ or set `OWNER_CLERK_USER_IDS`. See [`convex/CAPABILITIES.md`](convex/CAPABILITIE
 
 ---
 
+## Agent tools (WebMCP)
+
+Signed-in pages under `/protected` register agent tools with the browser's
+WebMCP API (`document.modelContext`), so an agent in the browser can list,
+create, complete and delete the user's todos. A user gets the tools only with
+the `agent.access` capability, which the default `member` role has. The tools
+call the same Convex functions as the UI, with the user's session. See
+[`lib/agent-tools/README.md`](lib/agent-tools/README.md).
+
+WebMCP is a draft. Chrome ships it behind a flag for local work and as an
+origin trial (Chrome 149 to 156) for deployed sites.
+
+### Local development
+
+1. Use Chrome 149 or later.
+2. Open `chrome://flags/#enable-webmcp-testing`, set it to **Enabled**, and
+   relaunch Chrome.
+3. Install the
+   [Model Context Tool Inspector](https://chromewebstore.google.com/detail/model-context-tool-inspec/gbpdfapgefenggkahomfgkhfehlcenpd)
+   extension.
+4. Run `npm run dev:all`, sign in, and open `/protected`.
+5. Open the inspector from the toolbar. It should list `list_todo_lists`,
+   `create_todo`, `complete_todo` and `delete_todo`. Run `delete_todo` with an
+   item ID from `list_todo_lists`. The page asks you to allow it before
+   anything is deleted.
+
+localhost needs no token. In browsers without WebMCP, the
+`@mcp-b/webmcp-polyfill` package installs `document.modelContext` so browser
+extensions such as the MCP-B bridge can still find the tools.
+
+### Origin trial token (deployed sites)
+
+Visitors' browsers only expose WebMCP on your site if it is enrolled in the
+trial.
+
+1. Register your production origin for the
+   [WebMCP origin trial](https://developer.chrome.com/origintrials/#/register_trial/4163014905550602241).
+   A token works only for the origin it was issued for. Preview deployments
+   and other domains need their own.
+2. Set `WEBMCP_ORIGIN_TRIAL_TOKEN` to the token as a Coolify runtime
+   **Environment Variable**. It is read per request, so a restart picks it up
+   without a rebuild.
+3. `components/webmcp-origin-trial.tsx` renders it as
+   `<meta http-equiv="origin-trial">` on `/protected` pages. Check for the tag
+   in the page source.
+
+The trial ends with Chrome 156. Remove the variable when it does.
+
+---
+
 ## Troubleshooting
 
 | Symptom | Likely cause |

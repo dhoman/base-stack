@@ -174,6 +174,7 @@ describe("Convex functions", () => {
   it("lets a user with the default role create a list", async () => {
     const t = setup().withIdentity({ subject: USER });
     expect(await t.query(api.capabilities.getMyCapabilities, {})).toEqual([
+      "agent.access",
       "todos.write",
     ]);
     const list = await t.mutation(api.todos.createTodoList, { title: "Mine" });
@@ -235,7 +236,7 @@ describe("Convex functions", () => {
     });
     const asAlice = t.withIdentity({ subject: USER });
     expect(await asAlice.query(api.capabilities.getMyCapabilities, {})).toEqual(
-      ["todos.write"],
+      ["agent.access", "todos.write"],
     );
   });
 
@@ -254,6 +255,7 @@ describe("Convex functions", () => {
       false,
     );
     expect(await asUser.query(api.capabilities.getMyCapabilities, {})).toEqual([
+      "agent.access",
       "todos.write",
     ]);
   });
