@@ -19,7 +19,8 @@
       "excludeRules": [],
       "syncRuleOverrides": {},
       "_comment": "Template entry - duplicate and modify for your repos",
-      "profile": "base-stack"
+      "profile": "base-stack",
+      "features": []
     },
     {
       "name": "stonks",
@@ -31,6 +32,7 @@
       "syncRuleOverrides": {},
       "_comment": "unusual whales etl thing; all Docker files are template-owned (Coolify uses the Dockerfile build pack, compose is local-test only)",
       "profile": "base-stack",
+      "features": [],
       "agentPolicy": {
         "initialize": true
       }
@@ -51,6 +53,10 @@
       },
       "_comment": "AI MBA business consultant; Tailwind and existing UI components are app-owned",
       "profile": "base-stack",
+      "features": [
+        "billing-stripe",
+        "webmcp"
+      ],
       "agentPolicy": {
         "initialize": true
       }

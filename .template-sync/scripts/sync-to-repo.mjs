@@ -8,9 +8,9 @@ import { fileURLToPath } from "node:url";
 import { applyChanges, listFiles, planAgentPolicy, safePath } from "./sync-agent-policy.mjs";
 
 /** @typedef {import("./sync-agent-policy.mjs").Change} Change */
-/** @typedef {{id: string, source: string, destination: string, strategy: string, legacyDestination?: string, include?: string[], excludedScripts?: string[], profiles?: string[]}} SyncRule */
-/** @typedef {{syncRules: SyncRule[], globalExcludes?: string[]}} Manifest */
-/** @typedef {{repo: string, profile?: string, excludeRules?: string[], syncRuleOverrides?: Record<string, {strategy?: string}>, agentPolicy?: {initialize?: boolean}}} RepoConfig */
+/** @typedef {{id: string, source: string, destination: string, strategy: string, legacyDestination?: string, include?: string[], excludedScripts?: string[], profiles?: string[], features?: string[]}} SyncRule */
+/** @typedef {{syncRules: SyncRule[], globalExcludes?: string[], features?: string[]}} Manifest */
+/** @typedef {{repo: string, profile?: string, features?: string[], excludeRules?: string[], syncRuleOverrides?: Record<string, {strategy?: string}>, agentPolicy?: {initialize?: boolean}}} RepoConfig */
 /** @typedef {Change & {ruleId: string}} PlannedChange */
 /** @typedef {{ruleId: string, status: "synced" | "skipped", strategy?: string, reason?: string, notes: string[], warnings: string[]}} RuleOutcome */
 /** @typedef {{changes: Change[], claims: string[], notes: string[], warnings: string[]}} StrategyResult */
@@ -210,17 +210,31 @@ const STRATEGIES = {
   "merge-scripts-package-json": planScripts,
 };
 
+/** A misspelled feature would silently drop a rule from (or never add it to) a repo, so names must be known.
+ * @param {unknown} features @param {string[]} known @param {string} owner @returns {void} */
+function validateFeatures(features, known, owner) {
+  if (features === undefined) return;
+  if (!Array.isArray(features)) throw new Error(`features for ${owner} must be an array`);
+  for (const feature of features) {
+    if (!known.includes(feature)) throw new Error(`features for ${owner} names an unknown feature: ${feature}`);
+  }
+}
+
 /** Reject manifest and repo config mistakes before planning, so a typo never silently syncs a protected rule.
  * @param {Manifest} manifest @param {RepoConfig} repo @returns {void} */
 export function validateConfig(manifest, repo) {
+  const known = manifest.features ?? [];
+  if (!Array.isArray(known)) throw new Error("Manifest features must be an array");
   const ids = new Set();
   for (const rule of manifest.syncRules) {
     if (ids.has(rule.id)) throw new Error(`Duplicate sync rule id: ${rule.id}`);
     ids.add(rule.id);
     if (!Object.hasOwn(STRATEGIES, rule.strategy)) throw new Error(`Unknown strategy for [${rule.id}]: ${rule.strategy}`);
+    validateFeatures(rule.features, known, `[${rule.id}]`);
   }
   const profile = repo.profile ?? "base-stack";
   if (!SYNC_PROFILES.includes(profile)) throw new Error(`Unknown sync profile for ${repo.repo}: ${profile}`);
+  validateFeatures(repo.features, known, repo.repo);
   for (const id of repo.excludeRules ?? []) {
     if (!ids.has(id)) throw new Error(`excludeRules for ${repo.repo} names an unknown rule: ${id}`);
   }
@@ -245,6 +259,7 @@ export function planSync({ source, destination, manifest, repo }) {
   destination = path.resolve(destination);
   validateConfig(manifest, repo);
   const profile = repo.profile ?? "base-stack";
+  const features = repo.features ?? [];
   const globalExcludes = manifest.globalExcludes ?? [];
   /** @type {Map<string, string>} */
   const owners = new Map();
@@ -257,6 +272,10 @@ export function planSync({ source, destination, manifest, repo }) {
     const skip = (reason) => rules.push({ ruleId: rule.id, status: "skipped", reason, notes: [], warnings: [] });
     if (!(rule.profiles ?? ["base-stack"]).includes(profile)) {
       skip(`outside ${profile} profile`);
+      continue;
+    }
+    if (rule.features?.length && !rule.features.some((feature) => features.includes(feature))) {
+      skip(`requires feature: ${rule.features.join(" or ")}`);
       continue;
     }
     if (repo.excludeRules?.includes(rule.id)) {

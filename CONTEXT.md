@@ -20,6 +20,10 @@ _Avoid_: mode, sync type
 The set of Sync Rules a Downstream Repo is eligible for: `base-stack` for full apps, `agents-only` for repos that take only shared agent policy.
 _Avoid_: "profile" on its own, which means a user Profile
 
+**Feature**:
+An optional capability a Downstream Repo opts into, such as `billing-stripe` or `webmcp`. A Sync Rule that names Features applies only to repos in its Sync Profile that have at least one of them. A rule that names no Features applies to every repo in its profile.
+_Avoid_: flag, add-on, module
+
 **Sync Plan**:
 The complete set of file changes a sync would make to one Downstream Repo, computed before anything is written. A sync applies the whole plan or none of it.
 _Avoid_: diff, changeset
