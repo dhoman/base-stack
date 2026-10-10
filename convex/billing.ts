@@ -12,7 +12,7 @@ import { StripeSubscriptions } from "@convex-dev/stripe";
 import Stripe from "stripe";
 import { capabilitiesConfig } from "./capabilities.config";
 import { billingConfig, onPurchaseCompleted } from "./billing.config";
-import { getSubject, type Subject } from "./lib/capabilities";
+import { getSubject, isGrantActive, type Subject } from "./lib/capabilities";
 import { subjectTypeValidator } from "./lib/capabilityTables";
 import {
   isPurchasePaid,
@@ -20,7 +20,9 @@ import {
   purchaseGrants,
   reconcileGrants,
   subscriptionGrants,
+  withKnownLookupKeys,
   type DesiredGrant,
+  type SubscriptionSnapshot,
 } from "./lib/billing";
 
 // Stripe billing adapter: turns Stripe state into capability Grants. App code
@@ -357,6 +359,7 @@ export const getMyBilling = query({
       )
       .order("desc")
       .take(50);
+    const now = Date.now();
     return {
       hasCustomer: customer !== null,
       subscriptions: subscriptions.map((subscription) => ({
@@ -369,7 +372,7 @@ export const getMyBilling = query({
             (grant) =>
               grant.source === "subscription" &&
               grant.source_ref === subscription.stripeSubscriptionId &&
-              grant.revoked_at === null,
+              isGrantActive(grant, now),
           )
           .map((grant) => grant.capability)
           .sort(),
@@ -424,6 +427,47 @@ async function applyGrants(
   }
 }
 
+/**
+ * Record which plan each of the subscription's prices belongs to, and return
+ * what is known for the prices Stripe now reports without a lookup_key.
+ */
+async function rememberPlanPrices(
+  ctx: MutationCtx,
+  subscription: SubscriptionSnapshot,
+): Promise<Map<string, string>> {
+  const known = new Map<string, string>();
+  for (const item of subscription.items) {
+    const row = await ctx.db
+      .query("billing_prices")
+      .withIndex("by_stripe_price_id", (q) =>
+        q.eq("stripe_price_id", item.priceId),
+      )
+      .first();
+    if (item.lookupKey === null) {
+      if (row) {
+        known.set(item.priceId, row.lookup_key);
+      }
+    } else if (
+      planCapabilities(capabilitiesConfig.plans, item.lookupKey) &&
+      row?.lookup_key !== item.lookupKey
+    ) {
+      const fields = {
+        lookup_key: item.lookupKey,
+        updated_at: new Date().toISOString(),
+      };
+      if (row) {
+        await ctx.db.patch(row._id, fields);
+      } else {
+        await ctx.db.insert("billing_prices", {
+          stripe_price_id: item.priceId,
+          ...fields,
+        });
+      }
+    }
+  }
+  return known;
+}
+
 export const subscriptionSnapshotValidator = v.object({
   id: v.string(),
   customerId: v.string(),
@@ -431,6 +475,7 @@ export const subscriptionSnapshotValidator = v.object({
   status: v.string(),
   items: v.array(
     v.object({
+      priceId: v.string(),
       lookupKey: v.union(v.string(), v.null()),
       currentPeriodStart: v.number(),
       currentPeriodEnd: v.number(),
@@ -471,13 +516,14 @@ export const applySubscription = internalMutation({
       );
       return "unknown_customer";
     }
+    const known = await rememberPlanPrices(ctx, subscription);
     await applyGrants(
       ctx,
       subject,
       "subscription",
       subscription.id,
       subscriptionGrants(
-        subscription,
+        withKnownLookupKeys(subscription, known),
         capabilitiesConfig.plans,
         billingConfig.subscriptionGracePeriodMs,
       ),

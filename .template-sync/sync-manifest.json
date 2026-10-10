@@ -52,10 +52,11 @@
     },
     {
       "id": "convex-http",
-      "description": "Clerk webhook -> Convex HTTP router scaffold (customize per app)",
+      "description": "Clerk webhook -> Convex HTTP router scaffold (customize per app); feature blocks such as the Stripe webhook route are kept only for apps with that feature",
       "source": "convex/http.ts",
       "destination": "convex/http.ts",
-      "strategy": "skip-if-modified"
+      "strategy": "skip-if-modified",
+      "featureBlocks": true
     },
     {
       "id": "convex-users",
@@ -285,6 +286,26 @@
       "description": "Convex tests for grant writes, revocation and purchases",
       "source": "convex/__tests__/billing-grants.test.ts",
       "destination": "convex/__tests__/billing-grants.test.ts",
+      "strategy": "replace",
+      "features": [
+        "billing-stripe"
+      ]
+    },
+    {
+      "id": "billing-stripe-format-tests",
+      "description": "Currency formatting tests for billing components",
+      "source": "components/__tests__/billing-format.test.ts",
+      "destination": "components/__tests__/billing-format.test.ts",
+      "strategy": "replace",
+      "features": [
+        "billing-stripe"
+      ]
+    },
+    {
+      "id": "billing-stripe-checkout-button-tests",
+      "description": "CheckoutButton fallback test for apps without Clerk",
+      "source": "components/__tests__/checkout-button.test.tsx",
+      "destination": "components/__tests__/checkout-button.test.tsx",
       "strategy": "replace",
       "features": [
         "billing-stripe"

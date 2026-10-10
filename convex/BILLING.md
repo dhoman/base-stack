@@ -100,8 +100,12 @@ you have changed it. Make these edits yourself.
    });
    ```
 
-4. Register the webhook route in `convex/http.ts`. Add these imports at the
-   top and the call after `const http = httpRouter();`:
+4. Register the webhook route in `convex/http.ts`. The `convex-http` rule
+   marks these lines `// feature:billing-stripe:start` / `:end`, so an app
+   that has no `http.ts` yet receives them, and apps without the Feature never
+   do. Every other app adds them by hand, because sync skips an `http.ts` that
+   differs from the template. Add the imports at the top and the call after
+   `const http = httpRouter();`:
 
    ```ts
    import { registerRoutes } from "@convex-dev/stripe";
@@ -140,7 +144,13 @@ values for production.
    the `lookup_key` you used in `plans` (Product, then the price's "Lookup
    key" field). Recurring prices start subscriptions and one-time prices start
    payments. To change a price, create a new one and move the lookup key onto
-   it with "Transfer lookup key". No price IDs appear in code.
+   it with "Transfer lookup key". No price IDs appear in code. Existing
+   subscribers stay on the old price, which no longer has a lookup key, so the
+   adapter records each price ID the first time it sees it with a plan's key
+   (`billing_prices`) and keeps resolving the old price to that plan. A
+   subscription whose price lost its key before the adapter ever saw it
+   (one created before you installed billing) has no record and grants
+   nothing, so let existing subscriptions sync once before transferring keys.
 2. **Customer Portal.** Settings, Billing, Customer portal. Turn on what
    customers may do (cancel, switch plans, update payment methods) and save.
    Stripe refuses to create portal sessions until it is saved once in each

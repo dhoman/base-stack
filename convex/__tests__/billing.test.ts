@@ -5,6 +5,7 @@ import {
   purchaseGrants,
   purchaseSnapshot,
   reconcileGrants,
+  withKnownLookupKeys,
   subscriptionGrants,
   subscriptionSnapshot,
   type ExistingGrant,
@@ -35,6 +36,7 @@ function subscription(
     status: "active",
     items: [
       {
+        priceId: "price_pro",
         lookupKey: "pro_monthly",
         currentPeriodStart: PERIOD_START,
         currentPeriodEnd: PERIOD_END,
@@ -99,9 +101,9 @@ describe("subscriptionGrants", () => {
       subscriptionGrants(
         subscription({
           items: [
-            { lookupKey: null, currentPeriodStart: 0, currentPeriodEnd: PERIOD_END },
-            { lookupKey: "toString", currentPeriodStart: 0, currentPeriodEnd: PERIOD_END },
-            { lookupKey: "legacy_plan", currentPeriodStart: 0, currentPeriodEnd: PERIOD_END },
+            { priceId: "price_x", lookupKey: null, currentPeriodStart: 0, currentPeriodEnd: PERIOD_END },
+            { priceId: "price_x", lookupKey: "toString", currentPeriodStart: 0, currentPeriodEnd: PERIOD_END },
+            { priceId: "price_x", lookupKey: "legacy_plan", currentPeriodStart: 0, currentPeriodEnd: PERIOD_END },
           ],
         }),
         plans,
@@ -117,8 +119,8 @@ describe("subscriptionGrants", () => {
       subscriptionGrants(
         subscription({
           items: [
-            { lookupKey: "team_addon", currentPeriodStart: PERIOD_START, currentPeriodEnd: laterEnd },
-            { lookupKey: "pro_monthly", currentPeriodStart: PERIOD_START, currentPeriodEnd: PERIOD_END },
+            { priceId: "price_team", lookupKey: "team_addon", currentPeriodStart: PERIOD_START, currentPeriodEnd: laterEnd },
+            { priceId: "price_pro", lookupKey: "pro_monthly", currentPeriodStart: PERIOD_START, currentPeriodEnd: PERIOD_END },
           ],
         }),
         plans,
@@ -275,6 +277,44 @@ describe("reconcileGrants", () => {
   });
 });
 
+describe("withKnownLookupKeys", () => {
+  it("fills a missing lookup_key from a known price and leaves others alone", () => {
+    const snapshot = subscription({
+      items: [
+        { priceId: "price_old", lookupKey: null, currentPeriodStart: PERIOD_START, currentPeriodEnd: PERIOD_END },
+        { priceId: "price_new", lookupKey: "team_addon", currentPeriodStart: PERIOD_START, currentPeriodEnd: PERIOD_END },
+        { priceId: "price_unseen", lookupKey: null, currentPeriodStart: PERIOD_START, currentPeriodEnd: PERIOD_END },
+      ],
+    });
+    const known = new Map([
+      ["price_old", "pro_monthly"],
+      ["price_new", "export_pack"],
+    ]);
+    expect(
+      withKnownLookupKeys(snapshot, known).items.map((item) => item.lookupKey),
+    ).toEqual(["pro_monthly", "team_addon", null]);
+  });
+
+  it("keeps a transferred-away price granting its plan", () => {
+    const transferred = subscription({
+      items: [
+        { priceId: "price_old", lookupKey: null, currentPeriodStart: PERIOD_START, currentPeriodEnd: PERIOD_END },
+      ],
+    });
+    expect(subscriptionGrants(transferred, plans, GRACE)).toEqual([]);
+    expect(
+      subscriptionGrants(
+        withKnownLookupKeys(transferred, new Map([["price_old", "pro_monthly"]])),
+        plans,
+        GRACE,
+      ),
+    ).toEqual([
+      { capability: "pro.access", expires_at: periodEndPlusGrace },
+      { capability: "reports.read", expires_at: periodEndPlusGrace },
+    ]);
+  });
+});
+
 describe("planCapabilities", () => {
   it("returns undefined for inherited property names", () => {
     expect(planCapabilities(plans, "constructor")).toBeUndefined();
@@ -291,7 +331,7 @@ describe("Stripe object snapshots", () => {
       items: {
         data: [
           {
-            price: { lookup_key: "pro_monthly" },
+            price: { id: "price_pro", lookup_key: "pro_monthly" },
             current_period_start: PERIOD_START,
             current_period_end: PERIOD_END,
           },

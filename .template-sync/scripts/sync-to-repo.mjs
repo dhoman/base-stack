@@ -8,13 +8,13 @@ import { fileURLToPath } from "node:url";
 import { applyChanges, listFiles, planAgentPolicy, safePath } from "./sync-agent-policy.mjs";
 
 /** @typedef {import("./sync-agent-policy.mjs").Change} Change */
-/** @typedef {{id: string, source: string, destination: string, strategy: string, legacyDestination?: string, include?: string[], excludedScripts?: string[], profiles?: string[], features?: string[]}} SyncRule */
+/** @typedef {{id: string, source: string, destination: string, strategy: string, legacyDestination?: string, include?: string[], excludedScripts?: string[], profiles?: string[], features?: string[], featureBlocks?: boolean}} SyncRule */
 /** @typedef {{syncRules: SyncRule[], globalExcludes?: string[], features?: string[]}} Manifest */
 /** @typedef {{repo: string, profile?: string, features?: string[], excludeRules?: string[], syncRuleOverrides?: Record<string, {strategy?: string}>, agentPolicy?: {initialize?: boolean}}} RepoConfig */
 /** @typedef {Change & {ruleId: string}} PlannedChange */
 /** @typedef {{ruleId: string, status: "synced" | "skipped", strategy?: string, reason?: string, notes: string[], warnings: string[]}} RuleOutcome */
 /** @typedef {{changes: Change[], claims: string[], notes: string[], warnings: string[]}} StrategyResult */
-/** @typedef {{source: string, destination: string, rule: SyncRule, repo: RepoConfig, profile: string, globalExcludes: string[]}} StrategyInput */
+/** @typedef {{source: string, destination: string, rule: SyncRule, repo: RepoConfig, profile: string, globalExcludes: string[], knownFeatures: string[]}} StrategyInput */
 
 const SYNC_PROFILES = ["base-stack", "agents-only"];
 
@@ -42,11 +42,45 @@ function result() {
   return { changes: [], claims: [], notes: [], warnings: [] };
 }
 
+const FEATURE_MARKER = /^\s*\/\/ feature:([a-z0-9-]+):(start|end)\s*$/;
+
+/** Keep `// feature:<name>:start` ... `// feature:<name>:end` blocks only for repos with that Feature.
+ * Kept blocks keep their marker lines, so a repo that has the Feature syncs the source unchanged.
+ * Blocks cannot nest, and every marker must name a Feature the manifest knows.
+ * @param {string} text @param {string[]} features @param {string[]} known @param {string} file @returns {string} */
+export function applyFeatureBlocks(text, features, known, file) {
+  const kept = [];
+  /** @type {string | null} */
+  let open = null;
+  for (const line of text.split("\n")) {
+    const marker = FEATURE_MARKER.exec(line);
+    if (marker) {
+      const [, feature, edge] = marker;
+      if (!known.includes(feature)) throw new Error(`${file} marks an unknown feature block: ${feature}`);
+      if (edge === "start") {
+        if (open !== null) throw new Error(`${file} opens feature block ${feature} inside ${open}`);
+        open = feature;
+      } else {
+        if (open !== feature) throw new Error(`${file} closes feature block ${feature} that is not open`);
+        open = null;
+      }
+      if (features.includes(feature)) kept.push(line);
+      continue;
+    }
+    if (open === null || features.includes(open)) kept.push(line);
+  }
+  if (open !== null) throw new Error(`${file} never closes feature block ${open}`);
+  return kept.join("\n");
+}
+
 /** Plan one source file onto one destination path.
  * @param {StrategyInput} input @param {StrategyResult} out @param {string} from @param {string} to
  * @param {"overwrite" | "add-only" | "skip-if-modified"} policy @returns {void} */
-function planCopy({ source, destination }, out, from, to, policy) {
-  const bytes = read(source, from);
+function planCopy({ source, destination, rule, repo, knownFeatures }, out, from, to, policy) {
+  let bytes = read(source, from);
+  if (rule.featureBlocks) {
+    bytes = Buffer.from(applyFeatureBlocks(bytes.toString("utf8"), repo.features ?? [], knownFeatures, from));
+  }
   const existing = stat(destination, to);
   out.claims.push(to);
   if (!existing) {
@@ -290,7 +324,7 @@ export function planSync({ source, destination, manifest, repo }) {
       continue;
     }
 
-    const planned = STRATEGIES[strategy]({ source, destination, rule, repo, profile, globalExcludes });
+    const planned = STRATEGIES[strategy]({ source, destination, rule, repo, profile, globalExcludes, knownFeatures: manifest.features ?? [] });
     for (const claim of planned.claims) {
       const owner = owners.get(claim);
       if (owner && owner !== rule.id) throw new Error(`Sync rules [${owner}] and [${rule.id}] both target ${claim}`);

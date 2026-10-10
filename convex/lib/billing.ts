@@ -15,6 +15,7 @@ export type SubscriptionSnapshot = {
   /** A Stripe.Subscription.Status; unknown future values revoke. */
   status: string;
   items: {
+    priceId: string;
     lookupKey: string | null;
     currentPeriodStart: number;
     currentPeriodEnd: number;
@@ -80,6 +81,7 @@ export function subscriptionSnapshot(
     customerId: stripeId(subscription.customer),
     status: subscription.status,
     items: subscription.items.data.map((item) => ({
+      priceId: item.price.id,
       lookupKey: item.price.lookup_key,
       currentPeriodStart: item.current_period_start,
       currentPeriodEnd: item.current_period_end,
@@ -108,6 +110,26 @@ export function purchaseSnapshot(
       lookupKey: item.price?.lookup_key ?? null,
       quantity: item.quantity ?? 1,
     })),
+  };
+}
+
+/**
+ * Fill in lookup keys that Stripe no longer reports. Moving a lookup_key to a
+ * new price leaves existing subscriptions on the old price with a null
+ * lookup_key; `known` maps price IDs seen earlier with a plan's key to that
+ * key, so those subscribers keep their plan.
+ */
+export function withKnownLookupKeys(
+  snapshot: SubscriptionSnapshot,
+  known: ReadonlyMap<string, string>,
+): SubscriptionSnapshot {
+  return {
+    ...snapshot,
+    items: snapshot.items.map((item) =>
+      item.lookupKey === null
+        ? { ...item, lookupKey: known.get(item.priceId) ?? null }
+        : item,
+    ),
   };
 }
 

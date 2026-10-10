@@ -19,6 +19,15 @@ export const billingTables = {
     .index("by_subject_type_and_subject_id", ["subject_type", "subject_id"])
     .index("by_stripe_customer_id", ["stripe_customer_id"]),
 
+  // Every Stripe price seen carrying a plan's lookup_key. Moving a
+  // lookup_key to a new price clears it from the old one, so subscriptions
+  // still on the old price resolve their plan from here.
+  billing_prices: defineTable({
+    stripe_price_id: v.string(),
+    lookup_key: v.string(),
+    updated_at: v.string(),
+  }).index("by_stripe_price_id", ["stripe_price_id"]),
+
   // One row per paid one-time Checkout Session.
   purchases: defineTable({
     subject_type: subjectTypeValidator,

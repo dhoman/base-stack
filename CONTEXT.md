@@ -22,6 +22,7 @@ _Avoid_: "profile" on its own, which means a user Profile
 
 **Feature**:
 An optional part of the template a Downstream Repo opts into, such as `billing-stripe` or `webmcp`. A Sync Rule that names Features applies only to repos in its Sync Profile that have at least one of them. A rule that names no Features applies to every repo in its profile.
+Inside a shared file, a rule with `featureBlocks` keeps lines between `// feature:<name>:start` and `// feature:<name>:end` only for repos with that Feature, so `convex/http.ts` carries the Stripe route only to billing apps.
 A Feature decides which files a repo receives at sync time. It is not a Capability, which app code checks at runtime for one Subject. The `billing-stripe` Feature brings in billing code, and that code adds Grants. It never shows up in a capability check.
 _Avoid_: flag, add-on, module, capability
 

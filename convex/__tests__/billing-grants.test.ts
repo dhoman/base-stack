@@ -2,19 +2,41 @@
 /// <reference types="vite/client" />
 import { describe, expect, it, vi } from "vitest";
 import { convexTest } from "convex-test";
-import { api, internal } from "../_generated/api";
+import { api, components, internal } from "../_generated/api";
 import schema from "../schema";
+import stripeSchema from "../../node_modules/@convex-dev/stripe/src/component/schema";
 import * as billingConfigModule from "../billing.config";
 import type { PurchaseSnapshot, SubscriptionSnapshot } from "../lib/billing";
 
+// The app owns `plans`, so these tests pin their own instead of depending on
+// whatever a downstream app sells.
+vi.mock("../capabilities.config", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("../capabilities.config")>();
+  return {
+    capabilitiesConfig: {
+      ...original.capabilitiesConfig,
+      plans: {
+        pro_monthly: ["pro.access"],
+        export_pack: ["todos.export"],
+      },
+    },
+  };
+});
+
 const modules = import.meta.glob("../**/!(*.*.*)*.*s");
+const stripeModules = import.meta.glob(
+  "../../node_modules/@convex-dev/stripe/src/component/**/!(*.test).ts",
+);
 
 const USER = "user_alice";
 const CUSTOMER = "cus_alice";
 const DAY = 24 * 60 * 60 * 1000;
 
 function setup(): ReturnType<typeof convexTest> {
-  return convexTest(schema, modules);
+  const t = convexTest(schema, modules);
+  t.registerComponent("stripe", stripeSchema, stripeModules);
+  return t;
 }
 
 async function linkAlice(t: ReturnType<typeof convexTest>): Promise<void> {
@@ -28,6 +50,8 @@ async function linkAlice(t: ReturnType<typeof convexTest>): Promise<void> {
 function subscription(
   status: string,
   periodEndMs: number = Date.now() + 30 * DAY,
+  lookupKey: string | null = "pro_monthly",
+  priceId: string = "price_pro_v1",
 ): SubscriptionSnapshot {
   return {
     id: "sub_1",
@@ -35,7 +59,8 @@ function subscription(
     status,
     items: [
       {
-        lookupKey: "pro_monthly",
+        priceId,
+        lookupKey,
         currentPeriodStart: Math.floor((periodEndMs - 30 * DAY) / 1000),
         currentPeriodEnd: Math.floor(periodEndMs / 1000),
       },
@@ -186,6 +211,35 @@ describe("applySubscription", () => {
     expect(grants[0].revoked_at).toBeNull();
   });
 
+  it("keeps the plan after its lookup_key moves to a new price", async () => {
+    const t = setup();
+    await linkAlice(t);
+    await t.mutation(internal.billing.applySubscription, {
+      subscription: subscription("active"),
+    });
+    // "Transfer lookup key" in Stripe: the old price now reports none.
+    const renewedEnd = Date.now() + 60 * DAY;
+    await t.mutation(internal.billing.applySubscription, {
+      subscription: subscription("active", renewedEnd, null),
+    });
+    const grants = await grantsFor(t, "sub_1");
+    expect(grants).toHaveLength(1);
+    expect(grants[0].revoked_at).toBeNull();
+    expect(Date.parse(grants[0].expires_at!)).toBeGreaterThan(
+      renewedEnd - 1000,
+    );
+    expect(await capabilitiesOfAlice(t)).toContain("pro.access");
+  });
+
+  it("grants nothing for a price never seen with a plan's lookup_key", async () => {
+    const t = setup();
+    await linkAlice(t);
+    await t.mutation(internal.billing.applySubscription, {
+      subscription: subscription("active", undefined, null, "price_unknown"),
+    });
+    expect(await grantsFor(t, "sub_1")).toEqual([]);
+  });
+
   it("writes nothing for a customer with no Billing Customer link", async () => {
     const t = setup();
     expect(
@@ -268,6 +322,42 @@ describe("getMyBilling", () => {
     expect(
       await t.withIdentity({ subject: USER }).query(api.billing.getMyBilling, {}),
     ).toEqual({ hasCustomer: false, subscriptions: [], purchases: [] });
+  });
+
+  it("lists only capabilities that are still active, not lapsed ones", async () => {
+    const t = setup();
+    await linkAlice(t);
+    // What the component's webhook sync writes for the subscription.
+    await t.mutation(components.stripe.private.handleSubscriptionCreated, {
+      stripeSubscriptionId: "sub_1",
+      stripeCustomerId: CUSTOMER,
+      status: "past_due",
+      currentPeriodEnd: Math.floor((Date.now() + 30 * DAY) / 1000),
+      cancelAtPeriodEnd: false,
+      priceId: "price_pro_v1",
+      metadata: {},
+    });
+    await t.mutation(internal.billing.applySubscription, {
+      subscription: subscription("active"),
+    });
+    const asAlice = t.withIdentity({ subject: USER });
+    expect(
+      (await asAlice.query(api.billing.getMyBilling, {}))?.subscriptions[0]
+        .capabilities,
+    ).toEqual(["pro.access"]);
+
+    // past_due whose grace ran out: the grant has expired, not been revoked.
+    await t.mutation(internal.billing.applySubscription, {
+      subscription: subscription("past_due", Date.now() - 1 * DAY),
+    });
+    const [grant] = await grantsFor(t, "sub_1");
+    expect(grant.revoked_at).toBeNull();
+    expect(Date.parse(grant.expires_at!)).toBeLessThan(Date.now());
+    expect(
+      (await asAlice.query(api.billing.getMyBilling, {}))?.subscriptions[0]
+        .capabilities,
+    ).toEqual([]);
+    expect(await capabilitiesOfAlice(t)).not.toContain("pro.access");
   });
 });
 

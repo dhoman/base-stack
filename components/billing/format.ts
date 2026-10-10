@@ -1,16 +1,35 @@
 import type { Plan } from "@/convex/billing";
 
+// Stripe amounts are integers in the currency's minor unit, except that
+// zero-decimal currencies use whole units and three-decimal currencies use
+// thousandths. https://docs.stripe.com/currencies#zero-decimal
+const ZERO_DECIMAL = new Set([
+  "BIF", "CLP", "DJF", "GNF", "JPY", "KMF", "KRW", "MGA",
+  "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF",
+]);
+const THREE_DECIMAL = new Set(["BHD", "JOD", "KWD", "OMR", "TND"]);
+
+/** What a Stripe amount in `currency` is divided by to get major units. */
+export function stripeAmountDivisor(currency: string): number {
+  const code = currency.toUpperCase();
+  if (ZERO_DECIMAL.has(code)) {
+    return 1;
+  }
+  return THREE_DECIMAL.has(code) ? 1000 : 100;
+}
+
 export function formatAmount(
   amount: number | null,
   currency: string | null,
+  locale?: string,
 ): string {
   if (amount === null || currency === null) {
     return "—";
   }
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: currency.toUpperCase(),
-  }).format(amount / 100);
+  }).format(amount / stripeAmountDivisor(currency));
 }
 
 export function formatInterval(
