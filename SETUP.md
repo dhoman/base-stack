@@ -220,6 +220,31 @@ or set `OWNER_CLERK_USER_IDS`. See [`convex/CAPABILITIES.md`](convex/CAPABILITIE
 
 ---
 
+## Billing (Stripe, optional)
+
+`/pricing` lists the plans in `plans` in `convex/capabilities.config.ts`, priced
+from Stripe by `lookup_key`. Checkout and the Stripe Customer Portal start from
+there and from `/protected/billing`. Stripe webhooks become capability grants,
+so paid features are gated with `requireCapability` like everything else.
+
+Set these on the Convex deployment (add `--prod` for production):
+
+```bash
+npx convex env set STRIPE_SECRET_KEY sk_test_...
+npx convex env set STRIPE_WEBHOOK_SECRET whsec_...
+npx convex env set APP_URL http://localhost:3000
+```
+
+In Stripe, create a price for each plan with a matching lookup key, save the
+Customer Portal settings once, and point a webhook at
+`https://<deployment>.convex.site/stripe/webhook`. For local work, forward
+events with `stripe listen --events <list> --forward-to
+<NEXT_PUBLIC_CONVEX_SITE_URL>/stripe/webhook` and use the `whsec_` it prints.
+BILLING.md has the full event list. Stripe Tax is off. The full setup, the event list
+and how to turn tax on are in [`convex/BILLING.md`](convex/BILLING.md).
+
+---
+
 ## Agent tools (WebMCP)
 
 Signed-in pages under `/protected` register agent tools with the browser's

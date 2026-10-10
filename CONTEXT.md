@@ -63,6 +63,20 @@ _Avoid_: group, tier
 A row giving one Subject one Capability from a source (role, subscription, purchase, coupon, manual), active until it expires or is revoked. Billing adds Grants; it never adds checks.
 _Avoid_: entitlement (on its own), license
 
+## Billing
+
+**Plan**:
+A Stripe price `lookup_key` listed in `plans` in `convex/capabilities.config.ts`, with the Capabilities it grants. Stripe holds the price and product. The config holds only this mapping. A recurring price is a subscription Plan, a one-time price a purchasable item.
+_Avoid_: tier, product, price ID, SKU
+
+**Billing Customer**:
+The Stripe customer that pays for one Subject, linked in `billing_customers`. Created on the Subject's first checkout. Stripe events find their Subject through it.
+_Avoid_: account, Stripe user
+
+**Purchase**:
+A paid one-time Checkout Session, recorded once in `purchases`. It grants its Plan's Capabilities with no expiry and runs the app's `onPurchaseCompleted` hook. Carts, inventory and fulfilment are the app's, not the Purchase's.
+_Avoid_: order, transaction, payment
+
 ## Agent tools
 
 **Agent Tool**:

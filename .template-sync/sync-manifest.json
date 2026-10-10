@@ -211,6 +211,116 @@
       "features": ["webmcp"]
     },
     {
+      "id": "billing-stripe-lib",
+      "description": "Pure Stripe -> Grant mapping (subscriptions, purchases, reconcile)",
+      "source": "convex/lib/billing.ts",
+      "destination": "convex/lib/billing.ts",
+      "strategy": "replace",
+      "features": [
+        "billing-stripe"
+      ]
+    },
+    {
+      "id": "billing-stripe-tables",
+      "description": "billing_customers and purchases table definitions; the app's schema.ts must spread billingTables",
+      "source": "convex/lib/billingTables.ts",
+      "destination": "convex/lib/billingTables.ts",
+      "strategy": "replace",
+      "features": [
+        "billing-stripe"
+      ]
+    },
+    {
+      "id": "billing-stripe-webhook",
+      "description": "Stripe webhook handlers; the app's http.ts must call registerRoutes with stripeWebhookConfig",
+      "source": "convex/lib/billingWebhook.ts",
+      "destination": "convex/lib/billingWebhook.ts",
+      "strategy": "replace",
+      "features": [
+        "billing-stripe"
+      ]
+    },
+    {
+      "id": "billing-stripe-functions",
+      "description": "createCheckout, createPortalSession, listPlans, getMyBilling and the grant-writing internal mutations",
+      "source": "convex/billing.ts",
+      "destination": "convex/billing.ts",
+      "strategy": "replace",
+      "features": [
+        "billing-stripe"
+      ]
+    },
+    {
+      "id": "billing-stripe-config",
+      "description": "Seed the app-owned billing settings and onPurchaseCompleted hook once; never overwritten downstream",
+      "source": "convex/billing.config.ts",
+      "destination": "convex/billing.config.ts",
+      "strategy": "merge-add-only",
+      "features": [
+        "billing-stripe"
+      ]
+    },
+    {
+      "id": "billing-stripe-docs",
+      "description": "Stripe billing guide, including the convex.config, schema and http.ts lines downstream apps add",
+      "source": "convex/BILLING.md",
+      "destination": "convex/BILLING.md",
+      "strategy": "replace",
+      "features": [
+        "billing-stripe"
+      ]
+    },
+    {
+      "id": "billing-stripe-tests",
+      "description": "Mapping unit tests",
+      "source": "convex/__tests__/billing.test.ts",
+      "destination": "convex/__tests__/billing.test.ts",
+      "strategy": "replace",
+      "features": [
+        "billing-stripe"
+      ]
+    },
+    {
+      "id": "billing-stripe-grant-tests",
+      "description": "Convex tests for grant writes, revocation and purchases",
+      "source": "convex/__tests__/billing-grants.test.ts",
+      "destination": "convex/__tests__/billing-grants.test.ts",
+      "strategy": "replace",
+      "features": [
+        "billing-stripe"
+      ]
+    },
+    {
+      "id": "billing-stripe-components",
+      "description": "Pricing cards, checkout button and billing section",
+      "source": "components/billing/",
+      "destination": "components/billing/",
+      "strategy": "merge",
+      "features": [
+        "billing-stripe"
+      ]
+    },
+    {
+      "id": "billing-stripe-pricing-page",
+      "description": "Seed the /pricing page once",
+      "source": "app/pricing/page.tsx",
+      "destination": "app/pricing/page.tsx",
+      "strategy": "merge-add-only",
+      "features": [
+        "billing-stripe"
+      ]
+    },
+    {
+      "id": "billing-stripe-billing-pages",
+      "description": "Seed the billing, checkout success and cancel pages once",
+      "source": "app/protected/billing/",
+      "destination": "app/protected/billing/",
+      "strategy": "merge-add-only",
+      "features": [
+        "billing-stripe"
+      ]
+    },
+    {
       "id": "dockerfile",
       "description": "Main Dockerfile",
       "source": "Dockerfile",

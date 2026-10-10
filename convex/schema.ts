@@ -1,10 +1,13 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { billingTables } from "./lib/billingTables";
 import { capabilityTables } from "./lib/capabilityTables";
 
 export default defineSchema({
   // role_assignments and entitlement_grants (see convex/CAPABILITIES.md).
   ...capabilityTables,
+  // billing_customers and purchases (see convex/BILLING.md).
+  ...billingTables,
 
   // DEPRECATED. Bookkeeping for the hand-rolled migration runner that
   // @convex-dev/migrations replaced; the component tracks its own state now.

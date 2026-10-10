@@ -113,8 +113,10 @@ Removing an ID from the variable does not revoke the role. Use `revokeRole`.
 
 ## Plans
 
-`plans` in the config maps a Stripe price `lookup_key` to capabilities. Nothing
-reads it yet. Moving `agent.access` from the `member` role to a plan only works
-after something writes subscription Grants. Until then it takes the tools away
-from members without giving them to anyone (see `lib/agent-tools/README.md`). The billing layer will turn subscriptions into `entitlement_grants`
-rows with `source: "subscription"` and the subscription ID in `source_ref`.
+`plans` in the config maps a Stripe price `lookup_key` to capabilities. The
+optional Stripe billing adapter (`billing-stripe` Feature) reads it and writes
+`entitlement_grants` rows with `source: "subscription"` or `"purchase"` and
+the subscription or Checkout Session ID in `source_ref`. Without the adapter
+nothing reads `plans`. Before moving a capability such as `agent.access` from a
+role to a plan, make sure billing is set up, or nobody will have it. See
+[`BILLING.md`](BILLING.md).
