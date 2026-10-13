@@ -6,6 +6,7 @@ import { api, internal } from "../_generated/api";
 import schema from "../schema";
 import { capabilitiesConfig } from "../capabilities.config";
 import {
+  MAX_ACTIVE_GRANTS,
   OWNER_ROLE,
   allows,
   isGrantActive,
@@ -329,5 +330,41 @@ describe("Convex functions", () => {
       role: OWNER_ROLE,
       granted_by: "env:OWNER_CLERK_USER_IDS",
     });
+  });
+
+  it("skips revoked grants and fails loudly past the active-grant bound", async () => {
+    const t = setup();
+    await t.mutation(internal.capabilities.grantRole, {
+      subjectId: USER,
+      role: "viewer",
+    });
+    const insertGrants = (count: number, revokedAt: string | null): Promise<void> =>
+      t.run(async (ctx) => {
+        for (let i = 0; i < count; i++) {
+          await ctx.db.insert("entitlement_grants", {
+            subject_type: "user",
+            subject_id: USER,
+            capability: revokedAt === null ? `extra.cap${i}` : "todos.write",
+            source: "manual",
+            source_ref: null,
+            expires_at: null,
+            revoked_at: revokedAt,
+            created_at: new Date().toISOString(),
+          });
+        }
+      });
+    const asUser = t.withIdentity({ subject: USER });
+
+    // Revoked history does not count toward the bound or grant anything.
+    await insertGrants(MAX_ACTIVE_GRANTS + 5, new Date().toISOString());
+    await insertGrants(MAX_ACTIVE_GRANTS, null);
+    const capabilities = await asUser.query(api.capabilities.getMyCapabilities, {});
+    expect(capabilities).toHaveLength(MAX_ACTIVE_GRANTS);
+    expect(capabilities).not.toContain("todos.write");
+
+    await insertGrants(1, null);
+    await expect(
+      asUser.query(api.capabilities.getMyCapabilities, {}),
+    ).rejects.toThrow(/unrevoked grants/);
   });
 });
