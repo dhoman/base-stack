@@ -2,6 +2,12 @@ import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { Webhook } from "svix";
+// feature:billing-stripe:start
+// Template sync keeps this block only for apps with the billing-stripe Feature.
+import { registerRoutes } from "@convex-dev/stripe";
+import { components } from "./_generated/api";
+import { stripeWebhookConfig } from "./lib/billingWebhook";
+// feature:billing-stripe:end
 
 type ClerkEmailAddress = { id: string; email_address: string };
 
@@ -88,4 +94,9 @@ http.route({
   handler: handleClerkWebhook,
 });
 
+// feature:billing-stripe:start
+// Stripe billing adapter: POST /stripe/webhook (see convex/BILLING.md).
+registerRoutes(http, components.stripe, stripeWebhookConfig);
+
+// feature:billing-stripe:end
 export default http;

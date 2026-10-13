@@ -452,6 +452,101 @@ describe("feature-gated rules", () => {
   });
 });
 
+describe("feature blocks", () => {
+  const features = ["billing-stripe", "webmcp"];
+  const http: SyncRule & { featureBlocks: boolean } = {
+    id: "http",
+    source: "http.ts",
+    destination: "http.ts",
+    strategy: "skip-if-modified",
+    featureBlocks: true,
+  };
+  const marked = [
+    "import { a } from \"a\";",
+    "// feature:billing-stripe:start",
+    "import { stripe } from \"stripe\";",
+    "// feature:billing-stripe:end",
+    "export default a;",
+    "",
+  ].join("\n");
+  const plain = "import { a } from \"a\";\nexport default a;\n";
+
+  it("drops a block for a repo without its feature", () => {
+    const result = runSync({ rules: [http], sourceFiles: { "http.ts": marked }, features });
+    expect(result.read("http.ts")).toBe(plain);
+  });
+
+  it("keeps the block, markers included, for a repo with the feature", () => {
+    const result = runSync({
+      rules: [http],
+      sourceFiles: { "http.ts": marked },
+      features,
+      repoConfig: { features: ["billing-stripe"] },
+    });
+    expect(result.read("http.ts")).toBe(marked);
+  });
+
+  it("skips a billing app whose existing file lacks the block", () => {
+    const result = runSync({
+      rules: [http],
+      sourceFiles: { "http.ts": marked },
+      destFiles: { "http.ts": plain },
+      features,
+      repoConfig: { features: ["billing-stripe"] },
+    });
+    // Without the block the file differs from what this repo should get, so
+    // skip-if-modified leaves it for the app to edit by hand.
+    expect(result.read("http.ts")).toBe(plain);
+    expect(result.outcome("http").notes).toEqual(["Skipped (modified in downstream): http.ts"]);
+  });
+
+  it("leaves marker-looking text alone in rules without featureBlocks", () => {
+    const result = runSync({
+      rules: [{ ...http, featureBlocks: false }],
+      sourceFiles: { "http.ts": marked },
+      features,
+    });
+    expect(result.read("http.ts")).toBe(marked);
+  });
+
+  it.each([
+    ["an unknown feature", "// feature:billing-strpe:start\nx\n// feature:billing-strpe:end\n", "marks an unknown feature block: billing-strpe"],
+    ["an unclosed block", "// feature:webmcp:start\nx\n", "never closes feature block webmcp"],
+    ["a nested block", "// feature:webmcp:start\n// feature:billing-stripe:start\n", "opens feature block billing-stripe inside webmcp"],
+    ["a stray end", "// feature:webmcp:end\n", "closes feature block webmcp that is not open"],
+  ])("rejects %s and writes nothing", (_label, source, message) => {
+    const { sourceDir, destDir, manifest, repo } = setup({
+      rules: [http],
+      sourceFiles: { "http.ts": source },
+      features,
+    });
+    expect(() => planSync({ source: sourceDir, destination: destDir, manifest, repo })).toThrow(message);
+    expect(fs.readdirSync(destDir)).toEqual([]);
+  });
+
+  it("gives apps without billing-stripe Base Stack's http.ts minus the Stripe wiring", () => {
+    const root = path.resolve(__dirname, "../..");
+    const rule = MANIFEST.syncRules.find((entry) => entry.id === "convex-http")!;
+    const run = (features: string[]): string => {
+      const destDir = fs.mkdtempSync(path.join(sandbox, "http-"));
+      const plan = planSync({
+        source: root,
+        destination: destDir,
+        manifest: { ...MANIFEST, syncRules: [rule] },
+        repo: { repo: "test-app", features },
+      });
+      applyChanges(destDir, plan.changes);
+      return fs.readFileSync(path.join(destDir, "convex/http.ts"), "utf8");
+    };
+    const withoutBilling = run([]);
+    expect(withoutBilling).not.toMatch(/stripe|billing|feature:/i);
+    expect(withoutBilling).toContain("handleClerkWebhook");
+    expect(run(["billing-stripe"])).toBe(
+      fs.readFileSync(path.join(root, "convex/http.ts"), "utf8")
+    );
+  });
+});
+
 describe("Eunomia sync policy", () => {
   const eunomiaConfig = DOWNSTREAM_REPOS.repositories.find(
     (repository) => repository.repo === "eunomia"

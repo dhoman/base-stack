@@ -13,6 +13,12 @@ export function AppLayout({ children }: AppLayoutProps) {
         <div className="w-full max-w-7xl flex justify-between items-center p-3 px-5 text-sm">
           <div className="flex gap-5 items-center font-semibold">
             <Link href={"/"}>Base Stack</Link>
+            <Link
+              href="/pricing"
+              className="font-normal text-muted-foreground hover:text-foreground"
+            >
+              Pricing
+            </Link>
           </div>
           <AuthButton />
         </div>

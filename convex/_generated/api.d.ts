@@ -8,8 +8,12 @@
  * @module
  */
 
+import type * as billing from "../billing.js";
 import type * as capabilities from "../capabilities.js";
 import type * as http from "../http.js";
+import type * as lib_billing from "../lib/billing.js";
+import type * as lib_billingTables from "../lib/billingTables.js";
+import type * as lib_billingWebhook from "../lib/billingWebhook.js";
 import type * as lib_capabilities from "../lib/capabilities.js";
 import type * as lib_capabilityTables from "../lib/capabilityTables.js";
 import type * as migrations from "../migrations.js";
@@ -23,8 +27,12 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  billing: typeof billing;
   capabilities: typeof capabilities;
   http: typeof http;
+  "lib/billing": typeof lib_billing;
+  "lib/billingTables": typeof lib_billingTables;
+  "lib/billingWebhook": typeof lib_billingWebhook;
   "lib/capabilities": typeof lib_capabilities;
   "lib/capabilityTables": typeof lib_capabilityTables;
   migrations: typeof migrations;
@@ -60,4 +68,5 @@ export declare const internal: FilterApi<
 
 export declare const components: {
   migrations: import("@convex-dev/migrations/_generated/component.js").ComponentApi<"migrations">;
+  stripe: import("@convex-dev/stripe/_generated/component.js").ComponentApi<"stripe">;
 };

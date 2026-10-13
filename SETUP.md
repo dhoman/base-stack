@@ -47,6 +47,9 @@ browser connects to) and the shared Clerk instance.
 | `CLERK_JWT_ISSUER_DOMAIN` | **Convex deployment** | Convex verifies auth | `npx convex env set` |
 | `CLERK_WEBHOOK_SECRET` | **Convex deployment** | webhook (optional) | `npx convex env set` |
 | `OWNER_CLERK_USER_IDS` | **Convex deployment** | owner bootstrap via webhook (optional) | `npx convex env set` |
+| `STRIPE_SECRET_KEY` | **Convex deployment** | Stripe billing (optional) | `npx convex env set` |
+| `STRIPE_WEBHOOK_SECRET` | **Convex deployment** | Stripe webhook (optional) | `npx convex env set` |
+| `APP_URL` | **Convex deployment** | Stripe Checkout/portal redirects (optional); same value as `NEXT_PUBLIC_APP_URL` | `npx convex env set` |
 | `CONVEX_DEPLOY_KEY` | **CI / build host** | `npx convex deploy` | CI secret / shell env |
 
 Legacy/unused by app code after the reactive refactor: `CONVEX_URL`,
@@ -150,6 +153,10 @@ A Clerk **production** instance is separate from development — its own
    ```bash
    npx convex env set --prod CLERK_JWT_ISSUER_DOMAIN https://<prod-clerk-issuer>
    npx convex env set --prod CLERK_WEBHOOK_SECRET whsec_prod_xxx   # if using webhook
+   # If using Stripe billing (see convex/BILLING.md):
+   npx convex env set --prod STRIPE_SECRET_KEY sk_live_xxx
+   npx convex env set --prod STRIPE_WEBHOOK_SECRET whsec_xxx     # from the prod webhook endpoint
+   npx convex env set --prod APP_URL https://your-app.com
    ```
 
 ### B3. Deploy Convex functions to production
@@ -217,6 +224,31 @@ Roles in `convex/capabilities.config.ts` and rows in `entitlement_grants` grant
 capabilities. To make yourself owner, run
 `npx convex run [--prod] capabilities:grantRole '{"subjectId": "<clerk user id>", "role": "owner"}'`
 or set `OWNER_CLERK_USER_IDS`. See [`convex/CAPABILITIES.md`](convex/CAPABILITIES.md).
+
+---
+
+## Billing (Stripe, optional)
+
+`/pricing` lists the plans in `plans` in `convex/capabilities.config.ts`, priced
+from Stripe by `lookup_key`. Checkout and the Stripe Customer Portal start from
+there and from `/protected/billing`. Stripe webhooks become capability grants,
+so paid features are gated with `requireCapability` like everything else.
+
+Set these on the Convex deployment (add `--prod` for production):
+
+```bash
+npx convex env set STRIPE_SECRET_KEY sk_test_...
+npx convex env set STRIPE_WEBHOOK_SECRET whsec_...
+npx convex env set APP_URL http://localhost:3000
+```
+
+In Stripe, create a price for each plan with a matching lookup key, save the
+Customer Portal settings once, and point a webhook at
+`https://<deployment>.convex.site/stripe/webhook`. For local work, forward
+events with `stripe listen --events <list> --forward-to
+<NEXT_PUBLIC_CONVEX_SITE_URL>/stripe/webhook` and use the `whsec_` it prints.
+BILLING.md has the full event list. Stripe Tax is off. The full setup, the event list
+and how to turn tax on are in [`convex/BILLING.md`](convex/BILLING.md).
 
 ---
 

@@ -15,6 +15,9 @@ function AuthButtonWithClerk() {
       <Button asChild size="sm" variant="outline">
         <Link href="/protected">My Tasks</Link>
       </Button>
+      <Button asChild size="sm" variant="outline">
+        <Link href="/protected/billing">Billing</Link>
+      </Button>
       <SignOutButton>
         <Button size="sm" variant="default">
           Sign out
