@@ -15,7 +15,8 @@ import {
   type Grant,
 } from "../lib/capabilities";
 
-const modules = import.meta.glob("../**/!(*.*.*)*.*s");
+// Negated patterns instead of extglobs: Vite 8 matches nothing for `!(...)`.
+const modules = import.meta.glob(["../**/*.*s", "!../**/*.*.*s"]);
 
 const NOW = Date.parse("2026-10-09T12:00:00.000Z");
 const PAST = "2026-10-08T12:00:00.000Z";

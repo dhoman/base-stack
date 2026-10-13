@@ -356,6 +356,26 @@ describe("Stripe object snapshots", () => {
     expect(purchaseSnapshot(session)).toEqual(purchase());
   });
 
+  it("keeps the plan chosen at checkout after its lookup_key moves", () => {
+    const session = {
+      id: "cs_1",
+      mode: "payment",
+      customer: "cus_1",
+      payment_status: "paid",
+      amount_total: 900,
+      currency: "usd",
+      metadata: { lookup_key: "export_pack" },
+      line_items: {
+        data: [{ price: { lookup_key: null }, quantity: 1 }],
+      },
+    } as unknown as Stripe.Checkout.Session;
+    const snapshot = purchaseSnapshot(session);
+    expect(snapshot).toEqual(purchase());
+    expect(purchaseGrants(snapshot!, plans)).toEqual([
+      { capability: "todos.export", expires_at: null },
+    ]);
+  });
+
   it("ignores subscription checkouts and sessions without a customer", () => {
     const base = {
       id: "cs_1",

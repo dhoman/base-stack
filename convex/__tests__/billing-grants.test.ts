@@ -24,10 +24,12 @@ vi.mock("../capabilities.config", async (importOriginal) => {
   };
 });
 
-const modules = import.meta.glob("../**/!(*.*.*)*.*s");
-const stripeModules = import.meta.glob(
-  "../../node_modules/@convex-dev/stripe/src/component/**/!(*.test).ts",
-);
+// Negated patterns instead of extglobs: Vite 8 matches nothing for `!(...)`.
+const modules = import.meta.glob(["../**/*.*s", "!../**/*.*.*s"]);
+const stripeModules = import.meta.glob([
+  "../../node_modules/@convex-dev/stripe/src/component/**/*.ts",
+  "!../../node_modules/@convex-dev/stripe/src/component/**/*.test.ts",
+]);
 
 const USER = "user_alice";
 const CUSTOMER = "cus_alice";
