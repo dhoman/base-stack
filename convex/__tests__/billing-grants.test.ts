@@ -324,6 +324,35 @@ describe("getMyBilling", () => {
     ).toEqual({ hasCustomer: false, subscriptions: [], purchases: [] });
   });
 
+  it("hides ended subscriptions but keeps ones the user can still fix", async () => {
+    const t = setup();
+    await linkAlice(t);
+    const periodEnd = Math.floor((Date.now() + 30 * DAY) / 1000);
+    for (const [id, status] of [
+      ["sub_canceled", "canceled"],
+      ["sub_expired", "incomplete_expired"],
+      ["sub_unpaid", "unpaid"],
+      ["sub_active", "active"],
+    ]) {
+      await t.mutation(components.stripe.private.handleSubscriptionCreated, {
+        stripeSubscriptionId: id,
+        stripeCustomerId: CUSTOMER,
+        status,
+        currentPeriodEnd: periodEnd,
+        cancelAtPeriodEnd: false,
+        priceId: "price_pro_v1",
+        metadata: {},
+      });
+    }
+    const billing = await t
+      .withIdentity({ subject: USER })
+      .query(api.billing.getMyBilling, {});
+    expect(billing?.subscriptions.map((subscription) => subscription.id).sort()).toEqual([
+      "sub_active",
+      "sub_unpaid",
+    ]);
+  });
+
   it("lists only capabilities that are still active, not lapsed ones", async () => {
     const t = setup();
     await linkAlice(t);

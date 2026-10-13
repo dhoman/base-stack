@@ -298,6 +298,11 @@ export const createPortalSession = action({
 // Billing summary for the UI
 // ---------------------------------------------------------------------------
 
+// Stripe never moves a subscription out of these, so the billing page hides
+// them. `unpaid` and `paused` stay listed: they grant nothing, but the user
+// fixes them from the portal.
+const ENDED_STATUSES: readonly string[] = ["canceled", "incomplete_expired"];
+
 export const getMyBilling = query({
   args: {},
   returns: v.union(
@@ -345,11 +350,13 @@ export const getMyBilling = query({
           .eq("subject_id", subject.subject_id),
       )
       .collect();
-    const subscriptions = customer
-      ? await ctx.runQuery(components.stripe.public.listSubscriptions, {
-          stripeCustomerId: customer.stripe_customer_id,
-        })
-      : [];
+    const subscriptions = (
+      customer
+        ? await ctx.runQuery(components.stripe.public.listSubscriptions, {
+            stripeCustomerId: customer.stripe_customer_id,
+          })
+        : []
+    ).filter((subscription) => !ENDED_STATUSES.includes(subscription.status));
     const purchases = await ctx.db
       .query("purchases")
       .withIndex("by_subject_type_and_subject_id", (q) =>
