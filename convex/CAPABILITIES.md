@@ -118,5 +118,9 @@ optional Stripe billing adapter (`billing-stripe` Feature) reads it and writes
 `entitlement_grants` rows with `source: "subscription"` or `"purchase"` and
 the subscription or Checkout Session ID in `source_ref`. Without the adapter
 nothing reads `plans`. Before moving a capability such as `agent.access` from a
-role to a plan, make sure billing is set up, or nobody will have it. See
-[`BILLING.md`](BILLING.md).
+role to a plan, make sure billing is set up, or nobody will have it.
+
+Apps with the `billing-stripe` feature receive the adapter and its setup guide,
+`convex/BILLING.md`. To add it to an app that lacks them, list `billing-stripe`
+in that app's `features` in Base Stack's `.template-sync/downstream-repos.json`;
+the next sync adds both.

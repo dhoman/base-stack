@@ -2,6 +2,7 @@ import { query, mutation } from "./_generated/server";
 import { QueryCtx, MutationCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
 import { v } from "convex/values";
+import { requireIdentity } from "./lib/auth";
 import { requireCapability } from "./lib/capabilities";
 
 function normalizeDoc<T extends { _id: unknown; _creationTime: number }>(
@@ -16,10 +17,7 @@ function normalizeDoc<T extends { _id: unknown; _creationTime: number }>(
 
 /** Returns the Clerk user id (subject) for the authenticated caller, or throws. */
 async function requireUserId(ctx: QueryCtx | MutationCtx): Promise<string> {
-  const identity = await ctx.auth.getUserIdentity();
-  if (!identity) {
-    throw new Error("Not authenticated");
-  }
+  const identity = await requireIdentity(ctx);
   return identity.subject;
 }
 

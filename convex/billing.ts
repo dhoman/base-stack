@@ -12,6 +12,7 @@ import { StripeSubscriptions } from "@convex-dev/stripe";
 import Stripe from "stripe";
 import { capabilitiesConfig } from "./capabilities.config";
 import { billingConfig, onPurchaseCompleted } from "./billing.config";
+import { getIdentity } from "./lib/auth";
 import { getSubject, isGrantActive, type Subject } from "./lib/capabilities";
 import { subjectTypeValidator } from "./lib/capabilityTables";
 import {
@@ -122,7 +123,7 @@ async function getOrCreateCustomer(
   if (existing) {
     return existing;
   }
-  const identity = await ctx.auth.getUserIdentity();
+  const identity = await getIdentity(ctx);
   // The idempotency key makes concurrent first checkouts share one customer.
   const { customerId } = await stripeClient.createCustomer(ctx, {
     email: identity?.email,

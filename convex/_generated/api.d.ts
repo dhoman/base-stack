@@ -11,6 +11,7 @@
 import type * as billing from "../billing.js";
 import type * as capabilities from "../capabilities.js";
 import type * as http from "../http.js";
+import type * as lib_auth from "../lib/auth.js";
 import type * as lib_billing from "../lib/billing.js";
 import type * as lib_billingTables from "../lib/billingTables.js";
 import type * as lib_billingWebhook from "../lib/billingWebhook.js";
@@ -30,6 +31,7 @@ declare const fullApi: ApiFromModules<{
   billing: typeof billing;
   capabilities: typeof capabilities;
   http: typeof http;
+  "lib/auth": typeof lib_auth;
   "lib/billing": typeof lib_billing;
   "lib/billingTables": typeof lib_billingTables;
   "lib/billingWebhook": typeof lib_billingWebhook;

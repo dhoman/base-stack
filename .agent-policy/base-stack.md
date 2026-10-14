@@ -11,7 +11,9 @@
 - Clerk authenticates the browser's direct Convex subscriptions and mutations
   using the `convex` JWT template. Convex derives the caller from the verified
   identity; never trust a client-provided user ID as the authenticated caller.
-  Prefer the app's existing auth helpers where present.
+  Use the shared helpers in `convex/lib/auth.ts` for identity, profiles, and
+  service keys, and `requireCapability` from `convex/lib/capabilities.ts` for
+  authorization, rather than reading `ctx.auth` directly.
 - The Next.js proxy and `auth()` guard routes. Enforce data authorization in
   Convex as well. `CLERK_JWT_ISSUER_DOMAIN` configures the trusted issuer.
 - Backend code lives in `convex/`, schema and indexes in `convex/schema.ts`, and
@@ -21,5 +23,5 @@
 - When working on Convex, read `convex/_generated/ai/guidelines.md` if present and
   the app's relevant Convex instructions and skills. Do not edit generated files.
 - Read the app's setup documentation and `package.json` for its commands and
-  environment. App-specific architecture, auth helpers, and explicit exceptions
-  below refine these shared conventions.
+  environment. App-specific architecture and explicit exceptions below refine
+  these shared conventions.
