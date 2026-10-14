@@ -40,5 +40,12 @@ export const capabilityTables = {
     created_at: v.string(),
   })
     .index("by_subject_type_and_subject_id", ["subject_type", "subject_id"])
+    // Capability resolution reads with revoked_at === null, so revoked
+    // history never counts toward the active-grant bound.
+    .index("by_subject_type_and_subject_id_and_revoked_at", [
+      "subject_type",
+      "subject_id",
+      "revoked_at",
+    ])
     .index("by_source_and_source_ref", ["source", "source_ref"]),
 };

@@ -6,6 +6,8 @@ import { api, internal } from "../_generated/api";
 import schema from "../schema";
 import { capabilitiesConfig } from "../capabilities.config";
 import {
+  MAX_ACTIVE_GRANTS,
+  MAX_ROLE_ASSIGNMENTS,
   OWNER_ROLE,
   allows,
   isGrantActive,
@@ -14,7 +16,8 @@ import {
   type Grant,
 } from "../lib/capabilities";
 
-const modules = import.meta.glob("../**/!(*.*.*)*.*s");
+// Negated patterns instead of extglobs: Vite 8 matches nothing for `!(...)`.
+const modules = import.meta.glob(["../**/*.*s", "!../**/*.*.*s"]);
 
 const NOW = Date.parse("2026-10-09T12:00:00.000Z");
 const PAST = "2026-10-08T12:00:00.000Z";
@@ -329,5 +332,73 @@ describe("Convex functions", () => {
       role: OWNER_ROLE,
       granted_by: "env:OWNER_CLERK_USER_IDS",
     });
+  });
+
+  it("skips revoked grants and fails loudly past the active-grant bound", async () => {
+    const t = setup();
+    await t.mutation(internal.capabilities.grantRole, {
+      subjectId: USER,
+      role: "viewer",
+    });
+    const insertGrants = (count: number, revokedAt: string | null): Promise<void> =>
+      t.run(async (ctx) => {
+        for (let i = 0; i < count; i++) {
+          await ctx.db.insert("entitlement_grants", {
+            subject_type: "user",
+            subject_id: USER,
+            capability: revokedAt === null ? `extra.cap${i}` : "todos.write",
+            source: "manual",
+            source_ref: null,
+            expires_at: null,
+            revoked_at: revokedAt,
+            created_at: new Date().toISOString(),
+          });
+        }
+      });
+    const asUser = t.withIdentity({ subject: USER });
+
+    // Revoked history does not count toward the bound or grant anything.
+    await insertGrants(MAX_ACTIVE_GRANTS + 5, new Date().toISOString());
+    await insertGrants(MAX_ACTIVE_GRANTS, null);
+    const capabilities = await asUser.query(api.capabilities.getMyCapabilities, {});
+    expect(capabilities).toHaveLength(MAX_ACTIVE_GRANTS);
+    expect(capabilities).not.toContain("todos.write");
+
+    await insertGrants(1, null);
+    await expect(
+      asUser.query(api.capabilities.getMyCapabilities, {}),
+    ).rejects.toThrow(/unrevoked grants/);
+  });
+
+  it("reads up to the role-assignment bound and fails loudly past it", async () => {
+    const t = setup();
+    // Inserted directly: grantRole keeps one row per role, so it cannot
+    // reach the bound.
+    const insertAssignments = (roles: string[]): Promise<void> =>
+      t.run(async (ctx) => {
+        for (const role of roles) {
+          await ctx.db.insert("role_assignments", {
+            subject_type: "user",
+            subject_id: USER,
+            role,
+            granted_by: "test",
+            created_at: new Date().toISOString(),
+          });
+        }
+      });
+    const asUser = t.withIdentity({ subject: USER });
+
+    await insertAssignments([
+      "member",
+      ...Array.from({ length: MAX_ROLE_ASSIGNMENTS - 1 }, () => "viewer"),
+    ]);
+    expect(
+      await asUser.query(api.capabilities.getMyCapabilities, {}),
+    ).toContain("todos.write");
+
+    await insertAssignments(["viewer"]);
+    await expect(
+      asUser.query(api.capabilities.getMyCapabilities, {}),
+    ).rejects.toThrow(/role assignments/);
   });
 });

@@ -1,6 +1,7 @@
 import { ConvexError } from "convex/values";
-import type { MutationCtx, QueryCtx } from "../_generated/server";
+
 import type { Doc } from "../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { capabilitiesConfig } from "../capabilities.config";
 
 // Capabilities core: app code asks "can this subject do X?" and nothing else.
@@ -38,6 +39,13 @@ export const OWNER_ROLE: Role = "owner";
 export const OWNER_ENV_VAR = "OWNER_CLERK_USER_IDS";
 
 type Ctx = QueryCtx | MutationCtx;
+
+// Read bounds. A subject holds at most one assignment per configured role, and
+// billing revokes grants when their source ends, so unrevoked grants stay few.
+// Exceeding a bound throws instead of truncating, so a capability is never
+// silently dropped from the result.
+export const MAX_ROLE_ASSIGNMENTS = 50;
+export const MAX_ACTIVE_GRANTS = 200;
 
 /**
  * The single place a Subject is derived. Never accept a subject from the
@@ -128,7 +136,12 @@ export async function listRolesForSubject(
         .eq("subject_type", subject.subject_type)
         .eq("subject_id", subject.subject_id),
     )
-    .collect();
+    .take(MAX_ROLE_ASSIGNMENTS + 1);
+  if (assignments.length > MAX_ROLE_ASSIGNMENTS) {
+    throw new Error(
+      `Subject ${subject.subject_type}:${subject.subject_id} has more than ${MAX_ROLE_ASSIGNMENTS} role assignments`,
+    );
+  }
   return assignments.map((assignment) => assignment.role);
 }
 
@@ -140,12 +153,20 @@ export async function listCapabilitiesForSubject(
   const roles = await listRolesForSubject(ctx, subject);
   const grants = await ctx.db
     .query("entitlement_grants")
-    .withIndex("by_subject_type_and_subject_id", (q) =>
+    .withIndex("by_subject_type_and_subject_id_and_revoked_at", (q) =>
       q
         .eq("subject_type", subject.subject_type)
-        .eq("subject_id", subject.subject_id),
+        .eq("subject_id", subject.subject_id)
+        .eq("revoked_at", null),
     )
-    .collect();
+    .take(MAX_ACTIVE_GRANTS + 1);
+  if (grants.length > MAX_ACTIVE_GRANTS) {
+    // Expired grants are filtered after reading, so whatever writes grants
+    // must revoke ones that will never apply again to stay under this bound.
+    throw new Error(
+      `Subject ${subject.subject_type}:${subject.subject_id} has more than ${MAX_ACTIVE_GRANTS} unrevoked grants`,
+    );
+  }
   return resolveCapabilities({ roles, grants, config, now: Date.now() });
 }
 

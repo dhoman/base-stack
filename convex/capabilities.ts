@@ -1,5 +1,6 @@
-import { internalMutation, query } from "./_generated/server";
 import { v } from "convex/values";
+
+import { internalMutation, query } from "./_generated/server";
 import {
   assignRole,
   listCapabilities,
@@ -15,7 +16,7 @@ import { subjectTypeValidator } from "./lib/capabilityTables";
 export const getMyCapabilities = query({
   args: {},
   returns: v.array(v.string()),
-  handler: async (ctx) => listCapabilities(ctx),
+  handler: async (ctx): Promise<string[]> => listCapabilities(ctx),
 });
 
 /**
@@ -30,7 +31,7 @@ export const grantRole = internalMutation({
     grantedBy: v.optional(v.string()),
   },
   returns: v.null(),
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<null> => {
     await assignRole(
       ctx,
       { subject_type: args.subjectType ?? "user", subject_id: args.subjectId },
@@ -52,7 +53,7 @@ export const revokeRole = internalMutation({
     role: v.string(),
   },
   returns: v.boolean(),
-  handler: async (ctx, args) =>
+  handler: async (ctx, args): Promise<boolean> =>
     unassignRole(
       ctx,
       { subject_type: args.subjectType ?? "user", subject_id: args.subjectId },

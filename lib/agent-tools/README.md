@@ -68,14 +68,14 @@ passes it to the provider.
 `agent.access` is a Capability like any other. Base Stack gives it to the
 default `member` role in `convex/capabilities.config.ts`.
 
-**This doesn't work yet.** Nothing reads `plans` today. Base Stack has no code
-that turns a subscription into a Grant. If you move `agent.access` out of
-`member` now, members lose the tools and subscribers never get them. Keep it on
-a role until your app writes `agent.access` Grants for active subscriptions,
-either through the billing layer once it ships or through code of your own.
+`plans` only grants anything once the optional Stripe billing adapter is set
+up: packages, schema tables, the Stripe component, the webhook route and the
+Stripe dashboard (see [`convex/BILLING.md`](../../convex/BILLING.md)). Until
+then, moving `agent.access` out of `member` takes the tools from members and
+gives them to nobody.
 
-Once subscription Grants exist, remove `agent.access` from the role and list it
-under a plan:
+After billing setup is finished, remove `agent.access` from the role and list
+it under a plan:
 
 ```ts
 roles: {
@@ -127,9 +127,9 @@ these yourself:
    have to upgrade, since the agent tools import `zod/v4`.
 
 2. Add `"agent.access"` to a role in `convex/capabilities.config.ts`. Sync
-   never updates that file after seeding it. Don't put it under `plans`
-   unless your app already writes subscription Grants. Nothing reads `plans`
-   yet, so nobody would get the tools.
+   never updates that file after seeding it. Put it under `plans` only after
+   you finish the optional billing setup in
+   [`convex/BILLING.md`](../../convex/BILLING.md).
 3. Write your tools and a client component that passes them to
    `AgentToolsProvider`, like `components/app-agent-tools.tsx`. A server
    layout cannot pass tool functions to a client component directly.

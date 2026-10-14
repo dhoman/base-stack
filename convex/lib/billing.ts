@@ -93,6 +93,11 @@ export function subscriptionSnapshot(
  * Null unless the session is a one-time payment with a customer. Subscription
  * checkouts are handled by the subscription events instead. `session` must
  * have `line_items` expanded; a session without them maps to no items.
+ *
+ * createCheckout writes the chosen plan to the session's `lookup_key`
+ * metadata. A single-item session uses that key, so a lookup_key transferred
+ * to a new price while payment was pending still grants the plan the customer
+ * paid for.
  */
 export function purchaseSnapshot(
   session: Stripe.Checkout.Session,
@@ -100,14 +105,17 @@ export function purchaseSnapshot(
   if (session.mode !== "payment" || !session.customer) {
     return null;
   }
+  const lineItems = session.line_items?.data ?? [];
+  const checkoutLookupKey =
+    lineItems.length === 1 ? (session.metadata?.lookup_key ?? null) : null;
   return {
     checkoutSessionId: session.id,
     customerId: stripeId(session.customer),
     paymentStatus: session.payment_status,
     amountTotal: session.amount_total,
     currency: session.currency,
-    items: (session.line_items?.data ?? []).map((item) => ({
-      lookupKey: item.price?.lookup_key ?? null,
+    items: lineItems.map((item) => ({
+      lookupKey: checkoutLookupKey ?? item.price?.lookup_key ?? null,
       quantity: item.quantity ?? 1,
     })),
   };
