@@ -67,7 +67,9 @@ below.
 - Clerk authenticates the browser's direct Convex subscriptions and mutations
   using the `convex` JWT template. Convex derives the caller from the verified
   identity; never trust a client-provided user ID as the authenticated caller.
-  Prefer the app's existing auth helpers where present.
+  Use the shared helpers in `convex/lib/auth.ts` for identity, profiles, and
+  service keys, and `requireCapability` from `convex/lib/capabilities.ts` for
+  authorization, rather than reading `ctx.auth` directly.
 - The Next.js proxy and `auth()` guard routes. Enforce data authorization in
   Convex as well. `CLERK_JWT_ISSUER_DOMAIN` configures the trusted issuer.
 - Backend code lives in `convex/`, schema and indexes in `convex/schema.ts`, and
@@ -77,8 +79,8 @@ below.
 - When working on Convex, read `convex/_generated/ai/guidelines.md` if present and
   the app's relevant Convex instructions and skills. Do not edit generated files.
 - Read the app's setup documentation and `package.json` for its commands and
-  environment. App-specific architecture, auth helpers, and explicit exceptions
-  below refine these shared conventions.
+  environment. App-specific architecture and explicit exceptions below refine
+  these shared conventions.
 <!-- managed:base-stack:end -->
 
 # Base Stack agent instructions
@@ -104,13 +106,14 @@ vendored unchanged. Do not edit them or their generated `.claude/skills/` copies
 Put workflow adaptations in the shared policy or app-specific instructions.
 
 Template sync opens downstream PRs. Preserve Stonks and Eunomia's app-owned
-instructions, skills, auth helpers, and tool-generated blocks. Do not run a sync
+instructions, skills, and tool-generated blocks. Do not run a sync
 against an active downstream checkout to preview changes; use a disposable copy.
 
 ## App architecture
 
 This template uses Clerk and Convex with direct reactive browser subscriptions.
-Derive identity with `ctx.auth.getUserIdentity()` in Convex. The Next.js proxy only
+Derive identity with the helpers in `convex/lib/auth.ts`, which every app shares;
+decide what a caller may do with capabilities. The Next.js proxy only
 guards routes. See `SETUP.md` for authentication and deployment setup.
 
 Greptile and Claude both review PRs for comparison. Greptile settings live in

@@ -66,6 +66,13 @@
       "strategy": "skip-if-modified"
     },
     {
+      "id": "convex-auth-lib",
+      "description": "Shared auth core (getIdentity, requireIdentity, getProfile, requireProfile, requireServiceKey); the app's schema.ts must keep profiles.by_clerk_user_id. Authorization lives in capabilities",
+      "source": "convex/lib/auth.ts",
+      "destination": "convex/lib/auth.ts",
+      "strategy": "replace"
+    },
+    {
       "id": "convex-capabilities-lib",
       "description": "Capabilities core helpers (getSubject, listCapabilities, hasCapability, requireCapability); app policy lives in capabilities.config.ts",
       "source": "convex/lib/capabilities.ts",

@@ -20,10 +20,10 @@ export const capabilitiesConfig = {
   // Authenticated users with no role assignment get this role, so existing
   // users need no backfill. Set to null to grant nothing by default.
   defaultRole: "member",
-  // Stripe price lookup_key -> capabilities, read by the Stripe billing
-  // adapter (convex/BILLING.md). A subscription price grants its
-  // capabilities while the subscription is active; a one-time price grants
-  // them permanently on purchase. Prices, names and amounts come from Stripe;
+  // Stripe price lookup_key -> capabilities, read by the optional Stripe
+  // billing adapter (see "Plans" in convex/CAPABILITIES.md). A subscription
+  // price grants its capabilities while the subscription is active; a one-time
+  // price grants them permanently on purchase. Prices, names and amounts come from Stripe;
   // only lookup_keys listed here appear on /pricing or can be bought.
   plans: {
     pro_monthly: ["pro.access"],
