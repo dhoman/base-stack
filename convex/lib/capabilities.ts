@@ -3,6 +3,7 @@ import { ConvexError } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { capabilitiesConfig } from "../capabilities.config";
+import { getIdentity } from "./auth";
 
 // Capabilities core: app code asks "can this subject do X?" and nothing else.
 // Roles and entitlement grants are the only ways a capability is granted;
@@ -54,7 +55,7 @@ export const MAX_ACTIVE_GRANTS = 200;
 export async function getSubject(
   ctx: Pick<Ctx, "auth">,
 ): Promise<Subject | null> {
-  const identity = await ctx.auth.getUserIdentity();
+  const identity = await getIdentity(ctx);
   if (!identity) {
     return null;
   }
