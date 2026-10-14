@@ -12,7 +12,12 @@ import { StripeSubscriptions } from "@convex-dev/stripe";
 import Stripe from "stripe";
 import { capabilitiesConfig } from "./capabilities.config";
 import { billingConfig, onPurchaseCompleted } from "./billing.config";
-import { getSubject, isGrantActive, type Subject } from "./lib/capabilities";
+import {
+  MAX_ACTIVE_GRANTS,
+  getSubject,
+  isGrantActive,
+  type Subject,
+} from "./lib/capabilities";
 import { subjectTypeValidator } from "./lib/capabilityTables";
 import {
   isPurchasePaid,
@@ -342,14 +347,6 @@ export const getMyBilling = query({
           .eq("subject_id", subject.subject_id),
       )
       .first();
-    const grants = await ctx.db
-      .query("entitlement_grants")
-      .withIndex("by_subject_type_and_subject_id", (q) =>
-        q
-          .eq("subject_type", subject.subject_type)
-          .eq("subject_id", subject.subject_id),
-      )
-      .collect();
     const subscriptions = (
       customer
         ? await ctx.runQuery(components.stripe.public.listSubscriptions, {
@@ -357,6 +354,31 @@ export const getMyBilling = query({
           })
         : []
     ).filter((subscription) => !ENDED_STATUSES.includes(subscription.status));
+    const now = Date.now();
+    // Read each listed subscription's grants by source_ref instead of the
+    // subject's whole grant history. Grants are patched in place, one row
+    // per capability, so each read stays small.
+    const subscriptionCapabilities = await Promise.all(
+      subscriptions.map(async (subscription) => {
+        const grants = await ctx.db
+          .query("entitlement_grants")
+          .withIndex("by_source_and_source_ref", (q) =>
+            q
+              .eq("source", "subscription")
+              .eq("source_ref", subscription.stripeSubscriptionId),
+          )
+          .take(MAX_ACTIVE_GRANTS);
+        return grants
+          .filter(
+            (grant) =>
+              grant.subject_type === subject.subject_type &&
+              grant.subject_id === subject.subject_id &&
+              isGrantActive(grant, now),
+          )
+          .map((grant) => grant.capability)
+          .sort();
+      }),
+    );
     const purchases = await ctx.db
       .query("purchases")
       .withIndex("by_subject_type_and_subject_id", (q) =>
@@ -366,23 +388,14 @@ export const getMyBilling = query({
       )
       .order("desc")
       .take(50);
-    const now = Date.now();
     return {
       hasCustomer: customer !== null,
-      subscriptions: subscriptions.map((subscription) => ({
+      subscriptions: subscriptions.map((subscription, index) => ({
         id: subscription.stripeSubscriptionId,
         status: subscription.status,
         currentPeriodEnd: subscription.currentPeriodEnd,
         cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-        capabilities: grants
-          .filter(
-            (grant) =>
-              grant.source === "subscription" &&
-              grant.source_ref === subscription.stripeSubscriptionId &&
-              isGrantActive(grant, now),
-          )
-          .map((grant) => grant.capability)
-          .sort(),
+        capabilities: subscriptionCapabilities[index],
       })),
       purchases: purchases.map((purchase) => ({
         id: purchase.stripe_checkout_session_id,
