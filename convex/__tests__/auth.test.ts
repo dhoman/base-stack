@@ -94,6 +94,7 @@ describe("requireServiceKey", () => {
   it("accepts only the configured key", () => {
     vi.stubEnv("SERVICE_API_KEY", "secret-value");
     expect(() => requireServiceKey("secret-value")).not.toThrow();
+    expect(() => requireServiceKey("secret-valuf")).toThrow("Invalid service key");
     expect(() => requireServiceKey("secret-valu")).toThrow("Invalid service key");
     expect(() => requireServiceKey("secret-value2")).toThrow(
       "Invalid service key",
