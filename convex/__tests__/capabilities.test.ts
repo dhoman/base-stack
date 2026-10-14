@@ -7,6 +7,7 @@ import schema from "../schema";
 import { capabilitiesConfig } from "../capabilities.config";
 import {
   MAX_ACTIVE_GRANTS,
+  MAX_ROLE_ASSIGNMENTS,
   OWNER_ROLE,
   allows,
   isGrantActive,
@@ -367,5 +368,37 @@ describe("Convex functions", () => {
     await expect(
       asUser.query(api.capabilities.getMyCapabilities, {}),
     ).rejects.toThrow(/unrevoked grants/);
+  });
+
+  it("reads up to the role-assignment bound and fails loudly past it", async () => {
+    const t = setup();
+    // Inserted directly: grantRole keeps one row per role, so it cannot
+    // reach the bound.
+    const insertAssignments = (roles: string[]): Promise<void> =>
+      t.run(async (ctx) => {
+        for (const role of roles) {
+          await ctx.db.insert("role_assignments", {
+            subject_type: "user",
+            subject_id: USER,
+            role,
+            granted_by: "test",
+            created_at: new Date().toISOString(),
+          });
+        }
+      });
+    const asUser = t.withIdentity({ subject: USER });
+
+    await insertAssignments([
+      "member",
+      ...Array.from({ length: MAX_ROLE_ASSIGNMENTS - 1 }, () => "viewer"),
+    ]);
+    expect(
+      await asUser.query(api.capabilities.getMyCapabilities, {}),
+    ).toContain("todos.write");
+
+    await insertAssignments(["viewer"]);
+    await expect(
+      asUser.query(api.capabilities.getMyCapabilities, {}),
+    ).rejects.toThrow(/role assignments/);
   });
 });
