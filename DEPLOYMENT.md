@@ -59,8 +59,9 @@ Every push to `main` (including merged pull requests) runs the
 `Deploy Backend` workflow in `.github/workflows/deploy.yml`. It performs the
 same steps as `npm run deploy:backend:prod`, in order:
 
-1. `verify` — lint, typecheck, and unit tests (the same gate as
-   `npm run verify`, minus `next build`, which Coolify performs for the web app).
+1. `verify` — lint, typecheck, unit tests, then the app's optional
+   `verify:extra` script (the same gate as `npm run verify`, minus `next build`,
+   which Coolify performs for the web app).
 2. `deploy-convex` — `npx convex deploy`, then the app's optional
    `convex:post-deploy` script, then pending data migrations.
 3. `deploy-trigger` — **opt-in.** Deploys Trigger.dev tasks. Skipped unless the
@@ -83,13 +84,15 @@ base-stack's `downstream-repos.json`.
 
 | Hook | Kind | Effect |
 | --- | --- | --- |
+| `verify:extra` | npm script | Runs at the end of the `verify` job and of `npm run verify`. Use it for checks the template does not run itself, such as Python unit tests. A failure blocks the deploy. |
+| `.python-version` | file | Installs that Python version (via `actions/setup-python`) in the `verify` job before `verify:extra`. The script installs its own dependencies. |
 | `convex:post-deploy` | npm script | Runs after `convex deploy` and before migrations, in CI and in `deploy:backend:prod`. Use it for idempotent seeding of reference data that migrations depend on. |
 | `deploy:trigger:prod` | npm script | Local-only counterpart to the CI Trigger job, run by `deploy:backend:prod` when defined (for example `npx trigger.dev deploy --env prod --profile my-server`). CI does not use it. |
 | `TRIGGER_API_URL` | repository variable | Enables the `deploy-trigger` job. The Trigger.dev webapp URL: your self-hosted URL, or `https://api.trigger.dev` for cloud. |
 | `TRIGGER_REGISTRY` | repository variable | Self-hosted Trigger.dev only: the image registry the server pulls task images from. When set, CI logs in to it before deploying. |
 
 Repository variables live under Settings → Secrets and variables → Actions →
-Variables. Both scripts are optional; the workflow and `deploy:backend:prod`
+Variables. The scripts are optional; the workflow and `deploy:backend:prod`
 skip them when they are not defined.
 
 ### Secrets
