@@ -1,7 +1,8 @@
 name: Deploy Backend
 
 # Deploys the production backends whenever main changes:
-#   1. verify         - lint, typecheck, unit tests (same gate as `npm run verify`,
+#   1. verify         - lint, typecheck, unit tests, then the app's optional
+#                       `verify:extra` npm script (same gate as `npm run verify`,
 #                       minus `next build`, which Coolify performs for the web app)
 #   2. deploy-convex  - `npx convex deploy`, run the app's optional
 #                       `convex:post-deploy` npm script, then run pending data
@@ -16,6 +17,12 @@ name: Deploy Backend
 # `workflow-deploy` to its excludeRules in base-stack's downstream-repos.json.
 #
 # Customization hooks (all optional):
+#   npm script `verify:extra`        Runs at the end of the verify job (and of
+#                                    `npm run verify`). Use it for checks the
+#                                    template does not know about, such as
+#                                    Python unit tests.
+#   File `.python-version`           Installs that Python version in the verify
+#                                    job before `verify:extra` runs.
 #   npm script `convex:post-deploy`  Runs after `convex deploy` and before
 #                                    migrations (e.g. seed reference data).
 #   Repository variable TRIGGER_API_URL
@@ -88,6 +95,17 @@ jobs:
 
       - name: Unit tests
         run: npm run test:run
+
+      # App hook: only apps that commit a .python-version get Python.
+      - name: Setup Python
+        if: hashFiles('.python-version') != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+
+      # App hook: runs only if the app defines a `verify:extra` script.
+      - name: Run app verify hook
+        run: npm run verify:extra --if-present
 
   deploy-convex:
     needs: verify
