@@ -4,17 +4,17 @@
   "documents": {
     "AGENTS.md": {
       "common": "96992c480dc18f2c831906169c82d13e1ed18f1ed7e0df0c31ca4e2cd5002db0",
-      "base-stack": "13a5a365fa4f30e4ddeed19a4bc1d1a483f583a26a0e66a3dda45e02ac810e6c"
+      "base-stack": "7358b7b268849b0fde46cf48c4e7d68ec637b395a460f229c00377b6463b03cc"
     },
     "CLAUDE.md": {
       "common": "96992c480dc18f2c831906169c82d13e1ed18f1ed7e0df0c31ca4e2cd5002db0",
-      "base-stack": "13a5a365fa4f30e4ddeed19a4bc1d1a483f583a26a0e66a3dda45e02ac810e6c"
+      "base-stack": "7358b7b268849b0fde46cf48c4e7d68ec637b395a460f229c00377b6463b03cc"
     }
   },
   "files": {
     ".agent-policy/sources.lock.json": "b79a74d00bc9a6a65238b01c1da4b285b922a6420c49414ee2852bb4b5622dc7",
     ".agent-policy/common.md": "dfae31a67fe6f99b5454487d5293afe09386079b39bb71ae93dbe9e751368a13",
-    ".agent-policy/base-stack.md": "328f082535df414278bcd173f904cd7a0f81e4effd55792db05dfffe42eb016d",
+    ".agent-policy/base-stack.md": "579a5b20ab240aa83e0f2ca6d71259c2f8ce58805b36eea08f9aa4fef2ffb1f2",
     ".agent-policy/upstream/workflow.md": "c2668ca6bc3ddc7916a696cd14eb31ecceca27ae8f940caee4b21f00df268dde",
     ".agents/skills/before-and-after/LICENSE": "e328fb0674dec4c1640fa17dbdb6834324dd53ec9ea43439e13e01e8b2598847",
     ".claude/skills/before-and-after/LICENSE": "e328fb0674dec4c1640fa17dbdb6834324dd53ec9ea43439e13e01e8b2598847",
