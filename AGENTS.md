@@ -78,6 +78,11 @@ below.
   must not move transactional database work into actions or bypass auth helpers.
 - When working on Convex, read `convex/_generated/ai/guidelines.md` if present and
   the app's relevant Convex instructions and skills. Do not edit generated files.
+- Convex AI files are off in `convex.json` (`aiFiles.enabled: false`). Do not
+  run `npx convex ai-files install` or `enable`, even when a Convex skill
+  recommends it: it installs Convex skills built for other stacks, such as
+  Convex Auth, `@convex-dev/stripe` and new-app scaffolds. Use Clerk for
+  authentication and the app's billing feature for payments.
 - Read the app's setup documentation and `package.json` for its commands and
   environment. App-specific architecture and explicit exceptions below refine
   these shared conventions.

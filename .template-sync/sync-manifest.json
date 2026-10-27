@@ -44,6 +44,14 @@
       "strategy": "replace"
     },
     {
+      "id": "convex-ai-files-config",
+      "description": "Keep the Convex CLI's AI files (guidelines, AGENTS.md section, the full Convex skill set) off, so `npx convex dev` never installs skills that conflict with Base Stack; other convex.json settings stay app-owned",
+      "source": "convex.json",
+      "destination": "convex.json",
+      "strategy": "merge-json-keys",
+      "keys": ["aiFiles"]
+    },
+    {
       "id": "convex-client-provider",
       "description": "Reactive Convex client provider wired to Clerk (ConvexProviderWithClerk)",
       "source": "components/convex-client-provider.tsx",
@@ -573,6 +581,7 @@
     "rename-if-present": "Rename a legacy destination without overwriting its contents, or add the source when absent",
     "merge-env": "Add new env vars without removing existing ones",
     "merge-scripts-package-json": "Merge only the scripts block of package.json: template wins per key except excludedScripts; downstream-only scripts and all other fields are preserved",
+    "merge-json-keys": "Set the template's values for the listed top-level keys of a JSON file; all other keys are preserved. Creates the file when missing",
     "managed-agent-policy": "Preflight the complete agent bundle, update only owned blocks/files, and reject local edits"
   }
 }
