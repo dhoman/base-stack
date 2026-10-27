@@ -62,6 +62,16 @@
       }
     },
     {
+      "name": "sindri-select",
+      "owner": "dhoman",
+      "repo": "sindri-select",
+      "enabled": true,
+      "_comment": "Home and facilities maintenance marketplace; billing-stripe charges the Facilities subscription",
+      "features": [
+        "billing-stripe"
+      ]
+    },
+    {
       "name": "example-agents-only",
       "owner": "dhoman",
       "repo": "example-agents-only",
