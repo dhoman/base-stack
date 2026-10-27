@@ -23,6 +23,7 @@ interface SyncRule {
   strategy: string;
   include?: string[];
   excludedScripts?: string[];
+  keys?: string[];
   features?: string[];
 }
 
@@ -729,6 +730,81 @@ describe("downstream agent skill ownership", () => {
     });
 
     expect(result.read("skills-lock.json")).toBe(downstreamLockfile);
+  });
+});
+
+describe("merge-json-keys strategy", () => {
+  const rule: SyncRule = {
+    id: "convex-ai-files-config",
+    source: "convex.json",
+    destination: "convex.json",
+    strategy: "merge-json-keys",
+    keys: ["aiFiles"],
+  };
+  const templateConvexJson = JSON.stringify(
+    { functions: "convex", aiFiles: { enabled: false } },
+    null,
+    2
+  );
+
+  it("sets the listed keys and keeps every other app setting", () => {
+    const result = runSync({
+      rules: [rule],
+      sourceFiles: { "convex.json": templateConvexJson },
+      destFiles: {
+        "convex.json": JSON.stringify({
+          functions: "backend",
+          node: { externalPackages: ["sharp"] },
+          aiFiles: { enabled: true, skills: { agents: ["codex"] } },
+        }),
+      },
+    });
+    expect(JSON.parse(result.read("convex.json"))).toEqual({
+      functions: "backend",
+      node: { externalPackages: ["sharp"] },
+      aiFiles: { enabled: false },
+    });
+  });
+
+  it("creates the file from the template when the app has none", () => {
+    const result = runSync({
+      rules: [rule],
+      sourceFiles: { "convex.json": templateConvexJson },
+    });
+    expect(result.read("convex.json")).toBe(templateConvexJson);
+  });
+
+  it("leaves an up-to-date file byte-identical", () => {
+    const current = '{"functions":"convex","aiFiles":{"enabled":false}}';
+    const result = runSync({
+      rules: [rule],
+      sourceFiles: { "convex.json": templateConvexJson },
+      destFiles: { "convex.json": current },
+    });
+    expect(result.read("convex.json")).toBe(current);
+  });
+
+  it("warns and skips a destination that isn't valid JSON", () => {
+    const result = runSync({
+      rules: [rule],
+      sourceFiles: { "convex.json": templateConvexJson },
+      destFiles: { "convex.json": "{ not json" },
+    });
+    expect(result.read("convex.json")).toBe("{ not json");
+    expect(result.outcome("convex-ai-files-config").warnings).toEqual([
+      "Could not parse JSON, skipping: convex.json",
+    ]);
+  });
+
+  it("is how the manifest syncs convex.json, and Base Stack keeps AI files off", () => {
+    expect(MANIFEST.syncRules.find((r) => r.destination === "convex.json")).toMatchObject({
+      strategy: "merge-json-keys",
+      keys: ["aiFiles"],
+    });
+    const own = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, "../../convex.json"), "utf8")
+    );
+    expect(own.aiFiles).toEqual({ enabled: false });
   });
 });
 

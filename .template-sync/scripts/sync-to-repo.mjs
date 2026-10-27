@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { applyChanges, listFiles, planAgentPolicy, safePath } from "./sync-agent-policy.mjs";
 
 /** @typedef {import("./sync-agent-policy.mjs").Change} Change */
-/** @typedef {{id: string, source: string, destination: string, strategy: string, legacyDestination?: string, include?: string[], excludedScripts?: string[], profiles?: string[], features?: string[], featureBlocks?: boolean}} SyncRule */
+/** @typedef {{id: string, source: string, destination: string, strategy: string, legacyDestination?: string, include?: string[], excludedScripts?: string[], keys?: string[], profiles?: string[], features?: string[], featureBlocks?: boolean}} SyncRule */
 /** @typedef {{syncRules: SyncRule[], globalExcludes?: string[], features?: string[]}} Manifest */
 /** @typedef {{repo: string, profile?: string, features?: string[], excludeRules?: string[], syncRuleOverrides?: Record<string, {strategy?: string}>, agentPolicy?: {initialize?: boolean}}} RepoConfig */
 /** @typedef {Change & {ruleId: string}} PlannedChange */
@@ -232,6 +232,46 @@ function planAgentPolicyRule(input) {
   return { changes, claims: paths, notes: [], warnings: [] };
 }
 
+/** Set the template's values for `rule.keys` in a JSON file; every other key stays as the app has it.
+ * Creates the file from the template when the app has none.
+ * @param {StrategyInput} input @returns {StrategyResult} */
+function planJsonKeys(input) {
+  const out = result();
+  const from = trim(input.rule.source);
+  const to = trim(input.rule.destination);
+  const keys = input.rule.keys ?? [];
+  if (keys.length === 0) throw new Error(`[${input.rule.id}] merge-json-keys requires keys`);
+  if (stat(input.source, from)?.kind !== "file") {
+    out.warnings.push(`Source file not found: ${from}`);
+    return out;
+  }
+  if (stat(input.destination, to)?.kind !== "file") {
+    planCopy(input, out, from, to, "overwrite");
+    return out;
+  }
+  out.claims.push(to);
+  let template;
+  let current;
+  try {
+    template = JSON.parse(read(input.source, from).toString());
+    current = JSON.parse(read(input.destination, to).toString());
+  } catch {
+    out.warnings.push(`Could not parse JSON, skipping: ${to}`);
+    return out;
+  }
+  if (!isObject(template) || !isObject(current)) {
+    out.warnings.push(`Could not parse JSON, skipping: ${to}`);
+    return out;
+  }
+  const merged = { ...current };
+  for (const key of keys) {
+    if (key in template) merged[key] = template[key];
+    else delete merged[key];
+  }
+  if (!isDeepStrictEqual(merged, current)) out.changes.push({ path: to, bytes: Buffer.from(`${JSON.stringify(merged, null, 2)}\n`) });
+  return out;
+}
+
 /** @type {Record<string, (input: StrategyInput) => StrategyResult>} */
 const STRATEGIES = {
   "managed-agent-policy": planAgentPolicyRule,
@@ -242,6 +282,7 @@ const STRATEGIES = {
   "rename-if-present": planRename,
   "merge-env": planEnv,
   "merge-scripts-package-json": planScripts,
+  "merge-json-keys": planJsonKeys,
 };
 
 /** A misspelled feature would silently drop a rule from (or never add it to) a repo, so names must be known.
