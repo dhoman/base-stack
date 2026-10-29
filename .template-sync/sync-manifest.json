@@ -417,6 +417,34 @@
       "strategy": "rename-if-present"
     },
     {
+      "id": "missing-env-notice",
+      "description": "Notice that names missing Clerk or Convex env vars in local dev",
+      "source": "components/missing-env-notice.tsx",
+      "destination": "components/missing-env-notice.tsx",
+      "strategy": "replace"
+    },
+    {
+      "id": "auth-login-form",
+      "description": "Clerk SignIn card, or a setup notice when Clerk keys are missing",
+      "source": "components/login-form.tsx",
+      "destination": "components/login-form.tsx",
+      "strategy": "replace"
+    },
+    {
+      "id": "auth-sign-up-form",
+      "description": "Clerk SignUp card, or a setup notice when Clerk keys are missing",
+      "source": "components/sign-up-form.tsx",
+      "destination": "components/sign-up-form.tsx",
+      "strategy": "replace"
+    },
+    {
+      "id": "missing-env-test",
+      "description": "Auth form and Convex provider fallbacks for missing env vars",
+      "source": "components/__tests__/missing-env.test.tsx",
+      "destination": "components/__tests__/missing-env.test.tsx",
+      "strategy": "replace"
+    },
+    {
       "id": "auth-login-sso-callback",
       "description": "Clerk SSO redirect callback route for login",
       "source": "app/auth/login/sso-callback/page.tsx",
