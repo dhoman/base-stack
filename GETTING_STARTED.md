@@ -22,6 +22,14 @@ CONVEX_DEPLOYMENT=dev:your-deployment
 NEXT_PUBLIC_CONVEX_URL=https://your-deployment.convex.cloud
 ```
 
+Local dev needs only development values. Both Clerk keys come from your Clerk
+**development** instance (`pk_test_…` and `sk_test_…` under API Keys), and
+`npx convex dev` writes the two Convex values. Production keys are never
+needed locally.
+
+If a value is missing, `npm run dev` still starts. The sign-in and sign-up
+pages, and `/protected`, then list the variables you need to add.
+
 ## 3. One-time Clerk ⇆ Convex auth setup
 
 Reactive auth needs Clerk and Convex to trust each other. Do this once:

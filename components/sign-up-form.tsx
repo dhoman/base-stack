@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { SignUp } from "@clerk/nextjs";
+import { MissingClerkNotice } from "@/components/missing-env-notice";
 import {
   Card,
   CardContent,
@@ -10,10 +11,20 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
+const HAS_CLERK = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+
 export function SignUpForm({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<"div">) {
+  if (!HAS_CLERK) {
+    return (
+      <div className={cn("flex flex-col gap-6", className)} {...props}>
+        <MissingClerkNotice />
+      </div>
+    );
+  }
+
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
@@ -34,7 +45,7 @@ export function SignUpForm({
                 headerSubtitle: 'hidden',
               }
             }}
-            redirectUrl="/protected"
+            fallbackRedirectUrl="/protected"
             signInUrl="/auth/login"
           />
         </CardContent>
