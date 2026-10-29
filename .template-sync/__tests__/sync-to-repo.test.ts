@@ -23,6 +23,7 @@ interface SyncRule {
   strategy: string;
   include?: string[];
   excludedScripts?: string[];
+  packages?: string[];
   keys?: string[];
   features?: string[];
 }
@@ -953,6 +954,91 @@ describe("merge-scripts-package-json strategy", () => {
       "Could not parse package.json, skipping: package.json",
     ]);
     expect(result.read("after.txt")).toBe("still ran");
+  });
+});
+
+describe("merge-scripts-package-json package versions", () => {
+  const rule: SyncRule = {
+    id: "package-scripts",
+    source: "package.json",
+    destination: "package.json",
+    strategy: "merge-scripts-package-json",
+    packages: ["next", "eslint-config-next", "react"],
+  };
+
+  const templatePackageJson = JSON.stringify({
+    scripts: { dev: "next dev" },
+    dependencies: { next: "^16.4.3", react: "^19.1.3", convex: "^1.32.0" },
+    devDependencies: { "eslint-config-next": "^16.4.3" },
+  });
+
+  function syncPackageJson(app: Record<string, unknown>): RunSyncResult {
+    return runSync({
+      rules: [rule],
+      sourceFiles: { "package.json": templatePackageJson },
+      destFiles: { "package.json": JSON.stringify({ scripts: { dev: "next dev" }, ...app }) },
+    });
+  }
+
+  it("raises listed packages that are behind the template and leaves other dependencies alone", () => {
+    const result = syncPackageJson({
+      dependencies: { next: "^16.3.0", react: "^19.1.3", convex: "^1.20.0", stripe: "^18.0.0" },
+      devDependencies: { "eslint-config-next": "16.3.0", tsx: "^4.0.0" },
+    });
+    const merged = JSON.parse(result.read("package.json"));
+    expect(merged.dependencies).toEqual({ next: "^16.4.3", react: "^19.1.3", convex: "^1.20.0", stripe: "^18.0.0" });
+    expect(merged.devDependencies).toEqual({ "eslint-config-next": "^16.4.3", tsx: "^4.0.0" });
+    expect(result.outcome("package-scripts").notes).toEqual([
+      "Raised next from ^16.3.0 to ^16.4.3",
+      "Raised eslint-config-next from 16.3.0 to ^16.4.3",
+    ]);
+  });
+
+  it("never lowers an app that is ahead of the template", () => {
+    const result = syncPackageJson({ dependencies: { next: "^16.5.0", react: "~19.2.0" } });
+    expect(JSON.parse(result.read("package.json")).dependencies).toEqual({ next: "^16.5.0", react: "~19.2.0" });
+    expect(result.plan.changes).toEqual([]);
+  });
+
+  it("never adds a listed package the app does not have", () => {
+    const result = syncPackageJson({ dependencies: { next: "^16.3.0" } });
+    const merged = JSON.parse(result.read("package.json"));
+    expect(merged.dependencies).toEqual({ next: "^16.4.3" });
+    expect(merged.devDependencies).toBeUndefined();
+  });
+
+  it("keeps a package in the block the app uses", () => {
+    const result = syncPackageJson({ dependencies: { "eslint-config-next": "^16.0.0" } });
+    const merged = JSON.parse(result.read("package.json"));
+    expect(merged.dependencies).toEqual({ "eslint-config-next": "^16.4.3" });
+    expect(merged.devDependencies).toBeUndefined();
+  });
+
+  it("warns and leaves a range it cannot compare", () => {
+    const result = syncPackageJson({ dependencies: { next: "canary", react: ">=18" } });
+    expect(JSON.parse(result.read("package.json")).dependencies).toEqual({ next: "canary", react: ">=18" });
+    expect(result.outcome("package-scripts").warnings).toEqual([
+      "Cannot compare next versions (canary vs template ^16.4.3), leaving dependencies unchanged",
+      "Cannot compare react versions (>=18 vs template ^19.1.3), leaving dependencies unchanged",
+    ]);
+  });
+
+  it("does not raise versions for packages left out of the rule", () => {
+    const result = runSync({
+      rules: [{ ...rule, packages: undefined }],
+      sourceFiles: { "package.json": templatePackageJson },
+      destFiles: { "package.json": JSON.stringify({ scripts: { dev: "next dev" }, dependencies: { next: "^16.3.0" } }) },
+    });
+    expect(JSON.parse(result.read("package.json")).dependencies).toEqual({ next: "^16.3.0" });
+  });
+
+  it("lists only packages the template depends on", () => {
+    const template = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../package.json"), "utf8"));
+    const packages = MANIFEST.syncRules.find((entry) => entry.id === "package-scripts")?.packages ?? [];
+    expect(packages.length).toBeGreaterThan(0);
+    for (const name of packages) {
+      expect(template.dependencies?.[name] ?? template.devDependencies?.[name], name).toBeDefined();
+    }
   });
 });
 

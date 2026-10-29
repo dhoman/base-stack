@@ -495,7 +495,7 @@
     },
     {
       "id": "package-scripts",
-      "description": "Shared npm scripts (dev:all, convex:* helpers, vitest) - framework-coupled scripts stay downstream-owned",
+      "description": "Shared npm scripts (dev:all, convex:* helpers, vitest) and the framework versions the shared instructions assume - framework-coupled scripts and all other dependencies stay downstream-owned",
       "source": "package.json",
       "destination": "package.json",
       "strategy": "merge-scripts-package-json",
@@ -504,6 +504,12 @@
         "agents:sync",
         "agents:check",
         "agents:vendor"
+      ],
+      "packages": [
+        "next",
+        "eslint-config-next",
+        "react",
+        "react-dom"
       ]
     },
     {
@@ -580,7 +586,7 @@
     "skip-if-modified": "Skip if destination file differs from source",
     "rename-if-present": "Rename a legacy destination without overwriting its contents, or add the source when absent",
     "merge-env": "Add new env vars without removing existing ones",
-    "merge-scripts-package-json": "Merge only the scripts block of package.json: template wins per key except excludedScripts; downstream-only scripts and all other fields are preserved",
+    "merge-scripts-package-json": "Merge the scripts block of package.json (template wins per key except excludedScripts) and raise each package in packages to the template's version when the app has it at a lower one; downstream-only scripts and all other fields are preserved",
     "merge-json-keys": "Set the template's values for the listed top-level keys of a JSON file; all other keys are preserved. Creates the file when missing",
     "managed-agent-policy": "Preflight the complete agent bundle, update only owned blocks/files, and reject local edits"
   }

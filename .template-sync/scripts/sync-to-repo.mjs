@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { applyChanges, listFiles, planAgentPolicy, safePath } from "./sync-agent-policy.mjs";
 
 /** @typedef {import("./sync-agent-policy.mjs").Change} Change */
-/** @typedef {{id: string, source: string, destination: string, strategy: string, legacyDestination?: string, include?: string[], excludedScripts?: string[], keys?: string[], profiles?: string[], features?: string[], featureBlocks?: boolean}} SyncRule */
+/** @typedef {{id: string, source: string, destination: string, strategy: string, legacyDestination?: string, include?: string[], excludedScripts?: string[], packages?: string[], keys?: string[], profiles?: string[], features?: string[], featureBlocks?: boolean}} SyncRule */
 /** @typedef {{syncRules: SyncRule[], globalExcludes?: string[], features?: string[]}} Manifest */
 /** @typedef {{repo: string, profile?: string, features?: string[], excludeRules?: string[], syncRuleOverrides?: Record<string, {strategy?: string}>, agentPolicy?: {initialize?: boolean}}} RepoConfig */
 /** @typedef {Change & {ruleId: string}} PlannedChange */
@@ -185,7 +185,45 @@ function isObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Merge only the template's `scripts` into an existing package.json; template keys win unless excluded.
+const VERSION_FLOOR = /^[\^~]?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/;
+
+/** The lowest version a plain `1.2.3`, `^1.2.3` or `~1.2.3` range allows, or null for any other range.
+ * @param {unknown} range @returns {number[] | null} */
+function versionFloor(range) {
+  const match = typeof range === "string" ? VERSION_FLOOR.exec(range.trim()) : null;
+  return match ? match.slice(1, 4).map(Number) : null;
+}
+
+/** @param {number[]} a @param {number[]} b @returns {number} */
+function compareVersions(a, b) {
+  for (let i = 0; i < 3; i += 1) if (a[i] !== b[i]) return a[i] - b[i];
+  return 0;
+}
+
+/** Raise each listed package to the template's range in whichever dependency block the app keeps it.
+ * Never adds a package the app lacks and never lowers an app that is already ahead.
+ * @param {Record<string, unknown>} template @param {Record<string, unknown>} merged
+ * @param {string[]} packages @param {StrategyResult} out @returns {void} */
+function raisePackageVersions(template, merged, packages, out) {
+  const blocks = ["dependencies", "devDependencies"];
+  for (const name of packages) {
+    const want = blocks.map((block) => template[block]).find((deps) => isObject(deps) && name in deps)?.[name];
+    const block = blocks.find((key) => isObject(merged[key]) && name in merged[key]);
+    if (want === undefined || block === undefined) continue;
+    const have = merged[block][name];
+    const [wantFloor, haveFloor] = [versionFloor(want), versionFloor(have)];
+    if (!wantFloor || !haveFloor) {
+      out.warnings.push(`Cannot compare ${name} versions (${have} vs template ${want}), leaving ${block} unchanged`);
+      continue;
+    }
+    if (compareVersions(haveFloor, wantFloor) >= 0) continue;
+    merged[block] = { ...merged[block], [name]: want };
+    out.notes.push(`Raised ${name} from ${have} to ${want}`);
+  }
+}
+
+/** Merge the template's `scripts` into an existing package.json; template keys win unless excluded.
+ * Packages listed in `rule.packages` are raised to the template's version; other fields stay app-owned.
  * @param {StrategyInput} input @returns {StrategyResult} */
 function planScripts(input) {
   const out = result();
@@ -217,6 +255,7 @@ function planScripts(input) {
   const shared = { ...(isObject(template.scripts) ? template.scripts : {}) };
   for (const name of input.rule.excludedScripts ?? []) delete shared[name];
   const merged = { ...current, scripts: { ...(isObject(current.scripts) ? current.scripts : {}), ...shared } };
+  raisePackageVersions(template, merged, input.rule.packages ?? [], out);
   if (!isDeepStrictEqual(merged, current)) out.changes.push({ path: to, bytes: Buffer.from(`${JSON.stringify(merged, null, 2)}\n`) });
   return out;
 }
