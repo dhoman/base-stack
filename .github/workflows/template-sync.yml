@@ -173,8 +173,15 @@ jobs:
             "$DOWNSTREAM_CONFIG" \
             "$TARGET_REPO"
 
-          # Check for changes (including untracked files)
           cd downstream
+
+          # A raised package version only takes effect once the lockfile resolves it.
+          # Lockfile-only: no node_modules, and no downstream install scripts run.
+          if [ -f package-lock.json ] && ! git diff --quiet -- package.json; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
+
+          # Check for changes (including untracked files)
           if [ -z "$(git status --porcelain)" ]; then
             echo "has_changes=false" >> $GITHUB_OUTPUT
             echo "No changes to sync for ${{ matrix.name }}"
