@@ -185,19 +185,24 @@ function isObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-const VERSION_FLOOR = /^[\^~]?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/;
+const VERSION_FLOOR = /^[\^~]?(\d+)\.(\d+)\.(\d+)(?:-([^+]+))?(?:\+.*)?$/;
 
 /** The lowest version a plain `1.2.3`, `^1.2.3` or `~1.2.3` range allows, or null for any other range.
- * @param {unknown} range @returns {number[] | null} */
+ * @param {unknown} range @returns {{core: number[], pre: string | null} | null} */
 function versionFloor(range) {
   const match = typeof range === "string" ? VERSION_FLOOR.exec(range.trim()) : null;
-  return match ? match.slice(1, 4).map(Number) : null;
+  return match ? { core: match.slice(1, 4).map(Number), pre: match[4] ?? null } : null;
 }
 
-/** @param {number[]} a @param {number[]} b @returns {number} */
+/** Negative when `a` is lower. A prerelease sorts below the release it precedes; two different
+ * prereleases of one version return null, since their order is not worth guessing.
+ * @param {{core: number[], pre: string | null}} a @param {{core: number[], pre: string | null}} b @returns {number | null} */
 function compareVersions(a, b) {
-  for (let i = 0; i < 3; i += 1) if (a[i] !== b[i]) return a[i] - b[i];
-  return 0;
+  for (let i = 0; i < 3; i += 1) if (a.core[i] !== b.core[i]) return a.core[i] - b.core[i];
+  if (a.pre === b.pre) return 0;
+  if (a.pre === null) return 1;
+  if (b.pre === null) return -1;
+  return null;
 }
 
 /** Raise each listed package to the template's range in whichever dependency block the app keeps it.
@@ -212,11 +217,12 @@ function raisePackageVersions(template, merged, packages, out) {
     if (want === undefined || block === undefined) continue;
     const have = merged[block][name];
     const [wantFloor, haveFloor] = [versionFloor(want), versionFloor(have)];
-    if (!wantFloor || !haveFloor) {
+    const order = wantFloor && haveFloor ? compareVersions(haveFloor, wantFloor) : null;
+    if (order === null) {
       out.warnings.push(`Cannot compare ${name} versions (${have} vs template ${want}), leaving ${block} unchanged`);
       continue;
     }
-    if (compareVersions(haveFloor, wantFloor) >= 0) continue;
+    if (order >= 0) continue;
     merged[block] = { ...merged[block], [name]: want };
     out.notes.push(`Raised ${name} from ${have} to ${want}`);
   }

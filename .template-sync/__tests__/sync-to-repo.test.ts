@@ -1023,6 +1023,24 @@ describe("merge-scripts-package-json package versions", () => {
     ]);
   });
 
+  it("raises a prerelease of the template's version to the stable release", () => {
+    const result = syncPackageJson({ dependencies: { next: "16.4.3-canary.0", react: "19.2.0-rc.1" } });
+    expect(JSON.parse(result.read("package.json")).dependencies).toEqual({ next: "^16.4.3", react: "19.2.0-rc.1" });
+    expect(result.outcome("package-scripts").notes).toEqual(["Raised next from 16.4.3-canary.0 to ^16.4.3"]);
+  });
+
+  it("warns when app and template use different prereleases of one version", () => {
+    const result = runSync({
+      rules: [rule],
+      sourceFiles: { "package.json": JSON.stringify({ dependencies: { next: "16.5.0-canary.2" } }) },
+      destFiles: { "package.json": JSON.stringify({ dependencies: { next: "16.5.0-canary.1" } }) },
+    });
+    expect(JSON.parse(result.read("package.json")).dependencies).toEqual({ next: "16.5.0-canary.1" });
+    expect(result.outcome("package-scripts").warnings).toEqual([
+      "Cannot compare next versions (16.5.0-canary.1 vs template 16.5.0-canary.2), leaving dependencies unchanged",
+    ]);
+  });
+
   it("does not raise versions for packages left out of the rule", () => {
     const result = runSync({
       rules: [{ ...rule, packages: undefined }],
