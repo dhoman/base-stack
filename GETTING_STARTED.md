@@ -27,8 +27,9 @@ Local dev needs only development values. Both Clerk keys come from your Clerk
 `npx convex dev` writes the two Convex values. Production keys are never
 needed locally.
 
-If a value is missing, `npm run dev` still starts. The sign-in and sign-up
-pages, and `/protected`, then list the variables you need to add.
+If the Clerk publishable key or Convex URL is missing, `npm run dev` still
+starts. The sign-in and sign-up pages show setup instructions when the Clerk
+publishable key is missing. `/protected` also checks for a missing Convex URL.
 
 ## 3. One-time Clerk ⇆ Convex auth setup
 
