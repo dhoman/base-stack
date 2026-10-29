@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 describe("auth forms without Clerk", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.doUnmock("@clerk/nextjs");
     vi.resetModules();
   });
 
