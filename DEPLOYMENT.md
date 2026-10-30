@@ -103,10 +103,33 @@ and fails early with a clear message if any is missing.
 
 | Secret | Needed when | Value |
 | --- | --- | --- |
-| `CONVEX_DEPLOY_KEY` | always | Production deploy key from the Convex dashboard (Project → Settings → Deploy Keys) |
+| `CONVEX_DEPLOY_KEY` | always | Production deploy key from the Convex dashboard (Project → Settings → Deploy Keys), with the permissions listed below |
 | `TRIGGER_ACCESS_TOKEN` | `TRIGGER_API_URL` is set | Personal access token (`tr_pat_...`) from the Trigger.dev dashboard (Account → Personal Access Tokens). Replaces a local CLI login profile. |
 | `TRIGGER_REGISTRY_USERNAME` | `TRIGGER_REGISTRY` is set | Username for that registry |
 | `TRIGGER_REGISTRY_PASSWORD` | `TRIGGER_REGISTRY` is set | Password or token for that registry |
+
+### Convex deploy key permissions
+
+When you create the key in the dashboard you choose which actions it may
+perform. Grant the ones the `deploy-convex` job uses:
+
+| Permission | Needed when | Used by |
+| --- | --- | --- |
+| `deployment:deploy` | always | `npx convex deploy` |
+| `deployment:functions:runInternalMutations` | always | `migrations:runMigrations`, and any internal mutation the app's `convex:post-deploy` script runs |
+| `deployment:env:view` | `convex:post-deploy` runs `npx convex env set` | `npx convex env set` (Stonks' deploy failed on this action before it was added) |
+| `deployment:env:write` | `convex:post-deploy` runs `npx convex env set` | Setting environment variables, such as a deployed-commit stamp |
+| `deployment:functions:runInternalActions` | `convex:post-deploy` runs an internal action | `npx convex run` on that action |
+
+Optional: `deployment:functions:runInternalQueries` lets the same key run
+`npm run convex:migrations:list`, and `deployment:logs:view` helps with
+debugging. The workflow does not need data read or write, pause and unpause,
+acting as a user, or usage limits. The full list of actions is on Convex's
+[role actions](https://docs.convex.dev/team-management/role-actions) page.
+
+A missing permission fails the step with an error naming the action. When an
+app adds a new `convex` CLI call to its hooks, add the matching permission to
+the key.
 
 ### Trigger.dev CLI version
 
