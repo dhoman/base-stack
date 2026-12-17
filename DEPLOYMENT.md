@@ -116,6 +116,7 @@ perform. Grant the ones the `deploy-convex` job uses:
 | Permission | Needed when | Used by |
 | --- | --- | --- |
 | `deployment:deploy` | always | `npx convex deploy` |
+| `deployment:data:view` | always | `npx convex deploy`, which fails with this action named when the key lacks it |
 | `deployment:functions:runInternalMutations` | always | `migrations:runMigrations`, and any internal mutation the app's `convex:post-deploy` script runs |
 | `deployment:env:view` | `convex:post-deploy` runs `npx convex env set` | `npx convex env set` (Stonks' deploy failed on this action before it was added) |
 | `deployment:env:write` | `convex:post-deploy` runs `npx convex env set` | Setting environment variables, such as a deployed-commit stamp |
@@ -123,7 +124,7 @@ perform. Grant the ones the `deploy-convex` job uses:
 
 Optional: `deployment:functions:runInternalQueries` lets the same key run
 `npm run convex:migrations:list`, and `deployment:logs:view` helps with
-debugging. The workflow does not need data read or write, pause and unpause,
+debugging. The workflow does not need data write, pause and unpause,
 acting as a user, or usage limits. The full list of actions is on Convex's
 [role actions](https://docs.convex.dev/team-management/role-actions) page.
 
