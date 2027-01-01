@@ -1,7 +1,7 @@
 # Shared agent instructions and skills
 
 Base Stack distributes shared agent policy through its existing template-sync
-PRs. Each application owns the text outside the managed sections of `AGENTS.md`
+PRs, using the [sync-stack](https://github.com/dhoman/sync-stack) engine. Each application owns the text outside the managed sections of `AGENTS.md`
 and `CLAUDE.md`, including its commands, architecture, exceptions, and generated
 Convex or Trigger.dev instructions.
 
@@ -129,21 +129,17 @@ Stonks and Eunomia. Merge those PRs to adopt the settings in each app.
 
 ## Preview without changing a downstream checkout
 
-From a Base Stack checkout, this command reports the pending bundle changes
-without writing them. Exit code 1 means changes are needed or a conflict was found;
-read the output to distinguish them.
+From a Base Stack checkout, this prints every file the next sync would change in
+an app. It clones the app to a temporary folder and writes nothing else:
 
 ```sh
-node .template-sync/scripts/sync-agent-policy.mjs \
-  --source . --destination /path/to/stonks --profile base-stack --migrate --check
+npx sync-stack plan dhoman/<repo>
 ```
 
-For a full diff, make a disposable copy of the downstream repo and pass that
-directory as the destination. The regular `sync-to-repo.mjs` plans every sync rule
-before writing, but it still writes its destination; never point it at an active
-app checkout just to preview changes. The GitHub
-workflow's `dry_run` option writes only its disposable runner checkout and does
-not push or create a PR.
+To see full diffs, make a disposable copy of the app and write the changes there
+with `npx sync-stack sync dhoman/<repo> --dest <copy>`. Never point `--dest` at an
+active app checkout just to preview changes. The GitHub workflow's `dry_run` option
+also pushes nothing and opens no PR.
 
 ## Conflict handling
 

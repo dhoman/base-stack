@@ -24,9 +24,9 @@
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
-    "agents:sync": "node .template-sync/scripts/sync-agent-policy.mjs",
-    "agents:check": "node .template-sync/scripts/sync-agent-policy.mjs --check",
-    "agents:vendor": "node .template-sync/scripts/vendor-agent-skills.mjs"
+    "agents:sync": "sync-stack agents",
+    "agents:check": "sync-stack agents --check",
+    "agents:vendor": "sync-stack agents vendor"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.39.6",
@@ -74,6 +74,7 @@
     "eslint": "^9",
     "eslint-config-next": "^16.4.3",
     "jsdom": "^27.4.0",
+    "sync-stack": "https://github.com/dhoman/sync-stack/releases/download/v0.1.0/sync-stack-0.1.0.tgz",
     "vite": "^8.1.6",
     "vitest": "^4.1.12"
   }
